@@ -258,6 +258,9 @@ func (m *OS) toggleAutoTiling() {
 	// on the way to a size the user is still choosing.
 	m.requireRealLayout()
 
+	if !m.AutoTiling {
+		m.savePreTileGeometry()
+	}
 	m.setCurrentWorkspaceAutoTiling(!m.AutoTiling)
 	// Deferred because the enabling branch returns early for scrolling mode.
 	defer m.FireLayoutChanged()
@@ -325,6 +328,7 @@ func (m *OS) toggleAutoTiling() {
 		// to clear the flag at the pane's old rectangle and reclaim then gave it
 		// the real one, which is two SIGWINCHes for one settled size.
 		m.reclaimSeparatorGaps()
+		m.restorePreTileGeometry()
 		for i := range m.Windows {
 			// Still needed for the panes reclaim does not place - minimized and
 			// floating ones - which keep their rectangle and owe the guest the two
@@ -343,6 +347,41 @@ func (m *OS) toggleAutoTiling() {
 
 	// Sync state to daemon so tiling mode persists across reconnects
 	m.SyncStateToDaemon()
+}
+
+// savePreTileGeometry remembers where each pane of the current workspace sits,
+// and whether it is zoomed, before tiling rearranges them, so switching tiling
+// off can hand every pane back the geometry it had.
+func (m *OS) savePreTileGeometry() {
+	for _, w := range m.Windows {
+		if w.Workspace != m.CurrentWorkspace || w.Minimized || w.Minimizing || w.IsFloating {
+			continue
+		}
+		m.CancelSnapAnimation(w)
+		w.HasPreTile = true
+		w.PreTileX, w.PreTileY = w.X, w.Y
+		w.PreTileWidth, w.PreTileHeight = w.Width, w.Height
+		w.PreTileZoomed = w.Zoomed
+	}
+}
+
+// restorePreTileGeometry puts the panes of the current workspace back where
+// savePreTileGeometry found them. A pane without saved geometry (opened while
+// tiling was on) keeps the rectangle it has. Window numbers need no handling:
+// they follow the window, not its position.
+func (m *OS) restorePreTileGeometry() {
+	for _, w := range m.Windows {
+		if w.Workspace != m.CurrentWorkspace || !w.HasPreTile {
+			continue
+		}
+		w.HasPreTile = false
+		if w.Minimized || w.Minimizing || w.IsFloating {
+			continue
+		}
+		w.Zoomed = w.PreTileZoomed
+		m.placePane(w, w.PreTileX, w.PreTileY, w.PreTileWidth, w.PreTileHeight, false)
+	}
+	m.FlushPTYBuffersAfterResize()
 }
 
 // TileNewWindow arranges the new window in the tiling layout

@@ -292,23 +292,31 @@ type Window struct {
 	// see also AgentState, whose needs_input/errored/unseen-done states are the
 	// agent-aware half (dockWindowNeedsAttention in dock_helpers.go).
 	DockAttention     bool
-	PreMinimizeX      int         // Store position before minimizing
-	PreMinimizeY      int         // Store position before minimizing
-	PreMinimizeWidth  int         // Store size before minimizing
-	PreMinimizeHeight int         // Store size before minimizing
-	Workspace         int         // Workspace this window belongs to
-	Number            int         // Stable 1-based number within the workspace (0 = not yet assigned); used when keep_window_numbers is on
-	Zoomed            bool        // True when window is zoomed (fullscreen)
-	PreZoomX          int         // Store position before zooming
-	PreZoomY          int         // Store position before zooming
-	PreZoomWidth      int         // Store size before zooming
-	PreZoomHeight     int         // Store size before zooming
-	Snapped           bool        // True when window is snapped (fullscreen snap)
-	PreSnapX          int         // Store position before snapping
-	PreSnapY          int         // Store position before snapping
-	PreSnapWidth      int         // Store size before snapping
-	PreSnapHeight     int         // Store size before snapping
-	processExited     atomic.Bool // Written on PTY/monitor goroutine, read on UI goroutine
+	PreMinimizeX      int  // Store position before minimizing
+	PreMinimizeY      int  // Store position before minimizing
+	PreMinimizeWidth  int  // Store size before minimizing
+	PreMinimizeHeight int  // Store size before minimizing
+	Workspace         int  // Workspace this window belongs to
+	Number            int  // Stable 1-based number within the workspace (0 = not yet assigned); used when keep_window_numbers is on
+	Zoomed            bool // True when window is zoomed (fullscreen)
+	PreZoomX          int  // Store position before zooming
+	PreZoomY          int  // Store position before zooming
+	PreZoomWidth      int  // Store size before zooming
+	PreZoomHeight     int  // Store size before zooming
+	// HasPreTile is set while the window holds the geometry it had before
+	// tiling was switched on (PreTile*), so switching tiling off can put it back.
+	HasPreTile    bool
+	PreTileX      int         // Position before tiling took the window over
+	PreTileY      int         // Position before tiling took the window over
+	PreTileWidth  int         // Size before tiling took the window over
+	PreTileHeight int         // Size before tiling took the window over
+	PreTileZoomed bool        // Whether the window was zoomed before tiling
+	Snapped       bool        // True when window is snapped (fullscreen snap)
+	PreSnapX      int         // Store position before snapping
+	PreSnapY      int         // Store position before snapping
+	PreSnapWidth  int         // Store size before snapping
+	PreSnapHeight int         // Store size before snapping
+	processExited atomic.Bool // Written on PTY/monitor goroutine, read on UI goroutine
 	// Multi-click tracking. What a press selects is decided by how many clicks
 	// it makes; the selection itself is copy mode's, see CopyMode below.
 	LastClickTime time.Time

@@ -431,15 +431,17 @@ func (m *OS) prepareFocusedSplit() *terminal.Window {
 	if focused == nil {
 		return nil
 	}
-	if focused.Zoomed {
-		m.ToggleZoom()
+	// Tiling goes on first, so the geometry it remembers is the zoomed one and
+	// switching tiling off lands the pane fullscreen again.
+	if !m.AutoTiling {
+		m.ToggleAutoTiling()
 		focused = m.GetFocusedWindow()
 		if focused == nil {
 			return nil
 		}
 	}
-	if !m.AutoTiling {
-		m.ToggleAutoTiling()
+	if focused.Zoomed {
+		m.ToggleZoom()
 		focused = m.GetFocusedWindow()
 		if focused == nil {
 			return nil
