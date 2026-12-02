@@ -624,11 +624,11 @@ func NewWindow(id, title string, x, y, width, height, z int, exitChan chan strin
 	window, terminalWidth, terminalHeight := newWindowSkeleton(id, title, x, y, width, height, z, ptyDataChan)
 
 	// Detect shell
-	shell := detectShell()
+	shell, shellArgs := detectShell()
 
 	// Set up environment
 	// #nosec G204 - shell is intentionally user-controlled for terminal functionality
-	cmd := exec.Command(shell)
+	cmd := exec.Command(shell, shellArgs...)
 
 	// Get cached terminal environment (detected once on first window creation)
 	termType, colorTerm := getTerminalEnv()

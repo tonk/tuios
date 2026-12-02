@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tonk/tuios/internal/config"
 	"github.com/tonk/tuios/internal/harness"
 )
 
@@ -385,7 +386,7 @@ func (s *Session) applyAgentDetection(
 	identify func(foregroundInfo) (harnessID string, ok bool),
 ) int {
 	changed := 0
-	shell := agentBaseName(s.getShell())
+	shell := agentBaseName(config.ShellProgram(s.getShell()))
 	_ = s.mutateState(func(st *SessionState) error {
 		// Counted apart from the agent states this returns: a pane starting or
 		// leaving a command has to reach the clients, but it is not a state change.

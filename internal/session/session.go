@@ -684,8 +684,9 @@ func (s *Session) createPTY(windowID string, width, height int, cwd string, rest
 		return nil, fmt.Errorf("failed to create PTY: %w", err)
 	}
 
-	// Create command
-	cmd := exec.Command(shell)
+	// Create command; the shell may be a program with arguments ("/bin/bash -l")
+	shellProg, shellArgs := config.SplitShell(shell)
+	cmd := exec.Command(shellProg, shellArgs...)
 	cmd.Env = s.buildEnv(windowID, restored)
 	// Start a restored shell in its saved working directory when it still
 	// exists; otherwise fall back to the shell's default (inherited) directory.
@@ -1399,7 +1400,8 @@ func preferredShellFromConfig() string {
 	if err != nil || cfg.Appearance.PreferredShell == "" {
 		return ""
 	}
-	shell := cfg.Appearance.PreferredShell
+	spec := cfg.Appearance.PreferredShell
+	shell, shellArgs := config.SplitShell(spec)
 	if runtime.GOOS == "windows" && !strings.HasSuffix(strings.ToLower(shell), ".exe") {
 		shell += ".exe"
 	}
@@ -1408,13 +1410,13 @@ func preferredShellFromConfig() string {
 			log.Printf("Warning: configured shell %q not found, falling back", shell)
 			return ""
 		}
-		return shell
+		return strings.Join(append([]string{shell}, shellArgs...), " ")
 	}
 	if _, err := os.Stat(shell); err != nil {
 		log.Printf("Warning: configured shell %q not found, falling back", shell)
 		return ""
 	}
-	return shell
+	return strings.Join(append([]string{shell}, shellArgs...), " ")
 }
 
 // envVarsFromConfig returns the daemon's own [env] table from config.toml as
@@ -2203,15 +2205,15 @@ func styleToWire(s uv.Style, link uv.Link) StyleState {
 // styleFromWire is styleToWire read back.
 func styleFromWire(ss StyleState) (uv.Style, uv.Link) {
 	return uv.Style{
-		Fg:             colorFromWire(ss.FgColor),
-		Bg:             colorFromWire(ss.BgColor),
-		UnderlineColor: colorFromWire(ss.UlColor),
-		Underline:      ansi.Underline(ss.Underline),
-		Attrs:          ss.Attrs,
-	}, uv.Link{
-		URL:    ss.LinkURL,
-		Params: ss.LinkParams,
-	}
+			Fg:             colorFromWire(ss.FgColor),
+			Bg:             colorFromWire(ss.BgColor),
+			UnderlineColor: colorFromWire(ss.UlColor),
+			Underline:      ansi.Underline(ss.Underline),
+			Attrs:          ss.Attrs,
+		}, uv.Link{
+			URL:    ss.LinkURL,
+			Params: ss.LinkParams,
+		}
 }
 
 // colorToWire encodes a cell color so the client gets back the kind of color the

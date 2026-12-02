@@ -47,7 +47,7 @@ var exampleTables = []exampleTable{
 			{"click_to_type", `"single"`, "What a click on a pane's content does in window-management mode: single, double, off."},
 			{"word_characters", `"@-./_~?&=%+#"`, "Punctuation counted as part of a word for double-click selection."},
 			{"dockbar_position", `"bottom"`, "Dockbar position: bottom, top, hidden."},
-			{"preferred_shell", `""`, "Shell to launch new windows with. Empty auto-detects based on platform."},
+			{"preferred_shell", `""`, "Shell to launch new windows with, optionally followed by arguments such as \"/bin/bash -l\". Empty auto-detects based on platform."},
 			{"animations_enabled", "true", "Enable UI animations. Set false for instant transitions."},
 			{"mouse_enabled", "true", "Let tuios handle the mouse (hover, click, drag, scroll, selection). Set false to hand it to the terminal emulator."},
 			{"confirm_quit", "false", "Always show the quit confirmation dialog, even with nothing running."},

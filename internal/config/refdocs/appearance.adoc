@@ -438,7 +438,10 @@ The shell started in every new window.
 Empty (the default) means auto-detect: the `$SHELL` environment variable, then the first of `/bin/bash`, `/bin/zsh`, `/bin/fish` and `/bin/sh` that exists.
 On Windows auto-detection tries `powershell.exe`, `pwsh.exe` and `cmd.exe`.
 
-On Linux, macOS and BSD the value must be the path of an existing file, so use an absolute path such as `/usr/bin/zsh`; a bare name like `zsh` is not looked up in `$PATH`.
+The value is the shell followed by optional arguments, separated by whitespace, so `/bin/bash -l` starts a login shell.
+There is no quoting; a value that as a whole names an existing file (a path with spaces) is taken as the program without arguments.
+
+On Linux, macOS and BSD the program must be the path of an existing file, so use an absolute path such as `/usr/bin/zsh`; a bare name like `zsh` is not looked up in `$PATH`.
 On Windows `.exe` is appended when missing and the name is looked up in `PATH`.
 If the shell does not exist, tuios prints a warning and falls back to auto-detection instead of failing to open the window.
 

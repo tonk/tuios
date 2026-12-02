@@ -41,10 +41,10 @@ func guestTermProgram() string {
 	return guestenv.TermProgram(kittyGraphicsHost, sixelGraphicsHost)
 }
 
-func detectShell() string {
+func detectShell() (string, []string) {
 	// Check user configuration first
 	if cfg, err := config.LoadUserConfig(); err == nil && cfg.Appearance.PreferredShell != "" {
-		preferredShell := cfg.Appearance.PreferredShell
+		preferredShell, shellArgs := config.SplitShell(cfg.Appearance.PreferredShell)
 
 		// just do a check in case
 		if runtime.GOOS == "windows" && !strings.HasSuffix(strings.ToLower(preferredShell), ".exe") {
@@ -61,14 +61,14 @@ func detectShell() string {
 		}
 
 		if shellExists {
-			return preferredShell
+			return preferredShell, shellArgs
 		}
 		fmt.Fprintf(os.Stderr, "Warning: Configured shell '%s' not found. Falling back to defaults.\n", preferredShell)
 	}
 
 	// Check environment variable
 	if shell := os.Getenv("SHELL"); shell != "" {
-		return shell
+		return shell, nil
 	}
 
 	// Check if we're on Windows
@@ -81,22 +81,22 @@ func detectShell() string {
 		}
 		for _, shell := range shells {
 			if _, err := exec.LookPath(shell); err == nil {
-				return shell
+				return shell, nil
 			}
 		}
 		// Windows fallback
-		return "cmd.exe"
+		return "cmd.exe", nil
 	}
 
 	// Unix/Linux/macOS shells
 	shells := []string{"/bin/bash", "/bin/zsh", "/bin/fish", "/bin/sh"}
 	for _, shell := range shells {
 		if _, err := os.Stat(shell); err == nil {
-			return shell
+			return shell, nil
 		}
 	}
 	// Unix fallback
-	return "/bin/sh"
+	return "/bin/sh", nil
 }
 
 // configuredEnvVars returns the user's [env] table from config.toml as
