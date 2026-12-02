@@ -270,6 +270,10 @@ var (
 	// indicator (Nerd Font: nf-md-crosshairs_gps).
 	DockIndicatorFocusFollowsMouseGlyph string
 
+	// DockIndicatorShowKeysGlyph is the dock's keycast indicator
+	// (Nerd Font: nf-md-keyboard).
+	DockIndicatorShowKeysGlyph string
+
 	// DockIndicatorUpdateGlyph marks the newer release the dock offers
 	// (Nerd Font: nf-fa-arrow_circle_up).
 	DockIndicatorUpdateGlyph string
@@ -303,6 +307,7 @@ func init() {
 	DockIndicatorMouseGlyph = md.Mouse.String()
 	DockIndicatorTilingGlyph = md.ViewQuilt.String()
 	DockIndicatorFocusFollowsMouseGlyph = md.CrosshairsGps.String()
+	DockIndicatorShowKeysGlyph = md.Keyboard.String()
 	DockIndicatorUpdateGlyph = fa.ArrowCircleUp.String()
 	WindowPillLeft = ple.LeftHalfCircleThick.String()
 	WindowPillRight = ple.RightHalfCircleThick.String()
@@ -363,6 +368,10 @@ const (
 	// DockIndicatorFocusFollowsMouseGlyphASCII is the ASCII fallback for the
 	// focus-follows-mouse indicator.
 	DockIndicatorFocusFollowsMouseGlyphASCII = "+"
+
+	// DockIndicatorShowKeysGlyphASCII is the ASCII fallback for the keycast
+	// indicator.
+	DockIndicatorShowKeysGlyphASCII = "K"
 
 	// DockIndicatorUpdateGlyphASCII is the ASCII fallback for the update notice.
 	DockIndicatorUpdateGlyphASCII = "^"
@@ -942,6 +951,10 @@ var ShowTilingIndicator = false
 // appearance.show_focus_follows_mouse_indicator config.
 var ShowFocusFollowsMouseIndicator = false
 
+// ShowKeysIndicator controls whether a keycast (showkeys) ON/OFF glyph is shown
+// in the dock (default: hidden). Set via appearance.show_keys_indicator config.
+var ShowKeysIndicator = false
+
 // NeedsDockTick returns true if any dock element requires periodic updates.
 func NeedsDockTick() bool {
 	return ShowClock || ShowCPU || ShowRAM
@@ -1200,6 +1213,14 @@ func GetDockIndicatorFocusFollowsMouseGlyph() string {
 		return DockIndicatorFocusFollowsMouseGlyphASCII
 	}
 	return DockIndicatorFocusFollowsMouseGlyph
+}
+
+// GetDockIndicatorShowKeysGlyph returns the keycast indicator glyph.
+func GetDockIndicatorShowKeysGlyph() string {
+	if UseASCIIOnly {
+		return DockIndicatorShowKeysGlyphASCII
+	}
+	return DockIndicatorShowKeysGlyph
 }
 
 // GetDockIndicatorUpdateGlyph returns the update notice's glyph.

@@ -96,6 +96,7 @@ const (
 	DockIndicatorMouse
 	DockIndicatorTiling
 	DockIndicatorFocusFollowsMouse
+	DockIndicatorShowKeys
 	DockIndicatorUpdate
 )
 
@@ -815,6 +816,9 @@ func (m *OS) calculateDockRightWidth() int {
 	}
 	if config.ShowFocusFollowsMouseIndicator {
 		parts = append(parts, " "+config.GetDockIndicatorFocusFollowsMouseGlyph()+" ")
+	}
+	if config.ShowKeysIndicator {
+		parts = append(parts, " "+config.GetDockIndicatorShowKeysGlyph()+" ")
 	}
 	if notice := m.UpdateNotice(); notice != "" {
 		parts = append(parts, updateNoticeText(notice))

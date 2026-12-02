@@ -92,6 +92,18 @@ func (m *OS) TilingIndicatorActive() bool { return m.AutoTiling }
 // toggled with prefix+f.
 func (m *OS) FocusFollowsMouseIndicatorActive() bool { return config.FocusFollowsMouse }
 
+// ShowKeysIndicatorActive reports whether the keycast is on, toggled with
+// prefix+D then k.
+func (m *OS) ShowKeysIndicatorActive() bool { return m.ShowKeys }
+
+// GetShowKeysIndicator returns the keycast indicator's tooltip text.
+func (m *OS) GetShowKeysIndicator() string {
+	if m.ShowKeys {
+		return "Show keys: ON"
+	}
+	return "Show keys: OFF"
+}
+
 // GetMouseIndicator returns the mouse-mode indicator's tooltip text.
 func (m *OS) GetMouseIndicator() string {
 	if config.MouseEnabled {

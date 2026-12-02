@@ -560,6 +560,13 @@ func (m *OS) settingsCategories() []settingsCategory {
 					m.setAppearance(func(a *config.AppearanceConfig) { a.ShowFocusFollowsMouseIndicator = v })
 					m.applyAppearanceLive(false)
 				}),
+			boolItem("Show keys indicator", "Show a keyboard button in the dock that toggles the keycast",
+				func() bool { return config.ShowKeysIndicator },
+				func(m *OS, v bool) {
+					config.ShowKeysIndicator = v
+					m.setAppearance(func(a *config.AppearanceConfig) { a.ShowKeysIndicator = v })
+					m.applyAppearanceLive(false)
+				}),
 			boolItem("Workspace tabs", "Show the clickable workspace strip in the dock",
 				func() bool { return config.DockWorkspaceTabs },
 				func(m *OS, v bool) {

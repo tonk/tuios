@@ -218,6 +218,7 @@ type AppearanceConfig struct {
 	ShowMouseIndicator             bool    `toml:"show_mouse_indicator"`               // Show a mouse-mode ON/OFF readout in the dock (default: false)
 	ShowTilingIndicator            bool    `toml:"show_tiling_indicator"`              // Show a tiling-mode ON/OFF readout in the dock (default: false)
 	ShowFocusFollowsMouseIndicator bool    `toml:"show_focus_follows_mouse_indicator"` // Show a focus-follows-mouse ON/OFF readout in the dock (default: false)
+	ShowKeysIndicator              bool    `toml:"show_keys_indicator"`                // Show a keycast ON/OFF button in the dock (default: false)
 	Theme                          string  `toml:"theme"`                              // Color theme name (e.g., dracula, nord, my-custom-theme)
 	SharedBorders                  *bool   `toml:"shared_borders"`                     // Share borders between adjacent tiled windows (default: false)
 	MaximizeNewWindows             bool    `toml:"maximize_new_windows"`               // A new floating window fills the content area instead of spawning at half size (default: false). No effect while auto-tiling is on.
@@ -1122,6 +1123,7 @@ func ApplyAppearanceConfig(cfg *UserConfig) {
 	ShowMouseIndicator = cfg.Appearance.ShowMouseIndicator
 	ShowTilingIndicator = cfg.Appearance.ShowTilingIndicator
 	ShowFocusFollowsMouseIndicator = cfg.Appearance.ShowFocusFollowsMouseIndicator
+	ShowKeysIndicator = cfg.Appearance.ShowKeysIndicator
 	NiriReverseScroll = cfg.Appearance.NiriReverseScroll
 	LockTitles = cfg.Appearance.LockTitles
 	InitialTitleFormat = cfg.Appearance.InitialTitleFormat

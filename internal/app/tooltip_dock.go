@@ -160,6 +160,8 @@ func (m *OS) renderDockIndicatorTooltip() *lipgloss.Layer {
 			text = m.GetTilingIndicator()
 		case DockIndicatorFocusFollowsMouse:
 			text = m.GetFocusFollowsMouseIndicator()
+		case DockIndicatorShowKeys:
+			text = m.GetShowKeysIndicator()
 		case DockIndicatorUpdate:
 			text = fmt.Sprintf("tuios %s is available (running %s) - click for the release page",
 				m.UpdateAvailable, runningVersion())

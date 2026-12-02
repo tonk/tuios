@@ -106,6 +106,8 @@ func handleMouseClick(msg tea.MouseClickMsg, o *app.OS) (*app.OS, tea.Cmd) {
 			return handleToggleTiling(tea.KeyPressMsg{}, o)
 		case app.DockIndicatorFocusFollowsMouse:
 			return handlePrefixToggleFocusFollowsMouse(tea.KeyPressMsg{}, o)
+		case app.DockIndicatorShowKeys:
+			return handleDebugShowkeys(tea.KeyPressMsg{}, o)
 		case app.DockIndicatorUpdate:
 			o.OpenUpdatePage()
 			return o, nil

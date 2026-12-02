@@ -16,10 +16,10 @@ func dockIndicatorOS(t testing.TB) *OS {
 	t.Helper()
 	m := dockSessionOS(t, 160, false)
 
-	prevMouse, prevTiling, prevFFM := config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator
-	config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator = true, true, true
+	prevMouse, prevTiling, prevFFM, prevKeys := config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator, config.ShowKeysIndicator
+	config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator, config.ShowKeysIndicator = true, true, true, true
 	t.Cleanup(func() {
-		config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator = prevMouse, prevTiling, prevFFM
+		config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator, config.ShowKeysIndicator = prevMouse, prevTiling, prevFFM, prevKeys
 	})
 	return m
 }
@@ -59,6 +59,7 @@ func TestDockIndicatorTooltipNamesTheMode(t *testing.T) {
 		{DockIndicatorMouse, "Mouse mode"},
 		{DockIndicatorTiling, "Tiling"},
 		{DockIndicatorFocusFollowsMouse, "Focus follows mouse"},
+		{DockIndicatorShowKeys, "Show keys"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			m := dockIndicatorOS(t)
@@ -74,14 +75,14 @@ func TestDockIndicatorTooltipNamesTheMode(t *testing.T) {
 	}
 }
 
-// TestDockIndicatorGlyphsDoNotOverlap: three glyphs share one info block, so a
+// TestDockIndicatorGlyphsDoNotOverlap: four glyphs share one info block, so a
 // bad width calculation could draw one span on top of a neighbor's cells,
 // which would make hovering one glyph report another's tooltip.
 func TestDockIndicatorGlyphsDoNotOverlap(t *testing.T) {
 	m := dockIndicatorOS(t)
 	m.renderDockString()
-	if len(m.dockIndicatorHits) != 3 {
-		t.Fatalf("got %d indicator hits, want 3", len(m.dockIndicatorHits))
+	if len(m.dockIndicatorHits) != 4 {
+		t.Fatalf("got %d indicator hits, want 4", len(m.dockIndicatorHits))
 	}
 	sorted := append([]dockIndicatorHit{}, m.dockIndicatorHits...)
 	for i := range sorted {

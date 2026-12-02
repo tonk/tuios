@@ -848,6 +848,19 @@ It is drawn in the theme's success colour while `+focus_follows_mouse+` is on an
 Useful if you toggle focus-follows-mouse often and want to see its state at a glance.
 Its colours can be overridden per theme.
 
+[#cfg-appearance-show-keys-indicator]
+=== show_keys_indicator
+
+[horizontal]
+Type:: boolean
+Default:: `++false++`
+
+Shows a small keyboard glyph at the right-hand end of the dock (`K` in ASCII mode), next to the mouse and tiling indicators.
+It is lit while the keycast is on and dimmed while it is off, a tooltip says which on hover, and clicking it toggles the keycast, exactly like `Ctrl{plus}B` `D` `k`.
+
+The keycast shows every key pressed in the bottom-right corner, such as `Ctrl` `d`, the arrow keys and `Esc`, so an audience can follow a demonstration.
+The state is also saved as `+debug.show_key_events+`, so the keycast can be started on by default.
+
 [#cfg-appearance-show-mouse-indicator]
 === show_mouse_indicator
 

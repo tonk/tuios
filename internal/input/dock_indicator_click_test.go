@@ -24,10 +24,13 @@ func dockIndicatorOS(t *testing.T) *app.OS {
 	}
 	o.CurrentWorkspace, o.FocusedWindow = 1, 0
 
+	prevKeys := config.ShowKeysIndicator
+	config.ShowKeysIndicator = true
 	prevMouse, prevTiling, prevFFM := config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator
 	config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator = true, true, true
 	t.Cleanup(func() {
 		config.ShowMouseIndicator, config.ShowTilingIndicator, config.ShowFocusFollowsMouseIndicator = prevMouse, prevTiling, prevFFM
+		config.ShowKeysIndicator = prevKeys
 	})
 
 	_ = o.View()
@@ -80,6 +83,19 @@ func TestClickingIndicatorGlyphsTogglesTheirMode(t *testing.T) {
 		}
 		if len(o.Notifications) == 0 {
 			t.Error("clicking the tiling indicator raised no notification")
+		}
+	})
+
+	t.Run("show keys", func(t *testing.T) {
+		o := dockIndicatorOS(t)
+		before := o.ShowKeys
+		x := dockIndicatorColumn(o, app.DockIndicatorShowKeys)
+		if x < 0 {
+			t.Fatal("the dock drew no show-keys indicator")
+		}
+		o, _ = handleMouseClick(clickAt(x, o.Height-1), o)
+		if o.ShowKeys == before {
+			t.Error("clicking the show-keys indicator did not toggle the keycast")
 		}
 	})
 

@@ -66,6 +66,7 @@ var exampleTables = []exampleTable{
 			{"show_mouse_indicator", "false", "Show a mouse-mode glyph in the dock, lit when on and dimmed when off; click it to toggle."},
 			{"show_tiling_indicator", "false", "Show a tiling-mode glyph in the dock, lit when on and dimmed when off; click it to toggle."},
 			{"show_focus_follows_mouse_indicator", "false", "Show a focus-follows-mouse glyph in the dock, lit when on and dimmed when off; click it to toggle."},
+			{"show_keys_indicator", "false", "Show a keyboard glyph in the dock, lit while the keycast is on and dimmed when off; click it to toggle the on-screen display of every key pressed."},
 			{"theme", `""`, `Color theme name (e.g. "dracula", "nord", or a custom theme in ~/.config/tuios/themes/). Empty uses the terminal's own colors.`},
 			{"shared_borders", "false", "Share borders between adjacent tiled windows."},
 			{"maximize_new_windows", "false", "A new floating window fills the content area instead of spawning at half size. No effect while auto-tiling is on."},

@@ -539,6 +539,12 @@ func (m *OS) renderDockString() (string, int) {
 				kind: DockIndicatorFocusFollowsMouse,
 			})
 		}
+		if config.ShowKeysIndicator {
+			parts = append(parts, sysInfoPart{
+				text: m.dockIndicatorGlyph(dr, config.GetDockIndicatorShowKeysGlyph(), m.ShowKeysIndicatorActive(), DockIndicatorShowKeys),
+				kind: DockIndicatorShowKeys,
+			})
+		}
 		// Last, so it is the last thing a narrow dock gives up: it is the one
 		// readout here that is news rather than a state the user set.
 		if notice := m.UpdateNotice(); notice != "" {
