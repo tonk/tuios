@@ -31,9 +31,9 @@ func withConfigTOML(t *testing.T, src string) {
 
 // TestGetShellFallsBackToConfiguredPreferredShell is the regression test for
 // a daemon session's new windows silently ignoring appearance.preferred_shell:
-// AttachPayload/HelloPayload carry no shell preference, so SessionConfig.Shell
-// is always empty for a daemon session, and without this fallback every
-// window fell through straight to the daemon process's own $SHELL.
+// when the client's hello carries no shell, SessionConfig.Shell is empty, and
+// without this fallback every window fell through straight to the daemon
+// process's own $SHELL.
 func TestGetShellFallsBackToConfiguredPreferredShell(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses a Unix shell path")
@@ -98,5 +98,24 @@ func TestGetShellIgnoresPreferredShellThatDoesNotExist(t *testing.T) {
 
 	if got := sess.getShell(); got == "/definitely/not/a/real/shell" {
 		t.Error("getShell() returned a preferred_shell that does not exist on disk")
+	}
+}
+
+// TestClientHelloShellHonoursPreferredShell: the shell the client sends in its
+// hello becomes SessionConfig.Shell in the daemon, which outranks the daemon's
+// own config lookup, so it must not be plain $SHELL when preferred_shell is set.
+func TestClientHelloShellHonoursPreferredShell(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a Unix shell path")
+	}
+	dir := t.TempDir()
+	shellPath := filepath.Join(dir, "fake-shell")
+	if err := os.WriteFile(shellPath, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	withConfigTOML(t, "[appearance]\npreferred_shell = '"+shellPath+" -l'\n")
+
+	if got, want := detectShell(), shellPath+" -l"; got != want {
+		t.Errorf("detectShell() = %q, want %q", got, want)
 	}
 }

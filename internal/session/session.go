@@ -1368,16 +1368,15 @@ func (s *Session) getShell() string {
 	if s.config != nil && s.config.Shell != "" {
 		return s.config.Shell
 	}
-	// AttachPayload/HelloPayload carry no shell preference today (only the
-	// client's terminal size and graphics capabilities), so s.config.Shell is
-	// always empty for a daemon session - appearance.preferred_shell in
-	// config.toml would otherwise be silently ignored for every window a
-	// daemon session ever creates, unlike a local (non-daemon) session, which
-	// reads it directly (see terminal.detectShell). The daemon typically runs
-	// as the same user on the same machine as the attaching client, so its own
-	// config.toml is the same file; read it fresh (not cached) so a config
-	// change takes effect on the next new window without restarting the
-	// daemon.
+	// The client's hello normally fills s.config.Shell (see
+	// Client.detectShell, which already honours appearance.preferred_shell),
+	// but a session created without a hello, or by a client that sent no
+	// shell, has it empty. Then preferred_shell would be silently ignored,
+	// unlike a local (non-daemon) session, which reads it directly (see
+	// terminal.detectShell). The daemon typically runs as the same user on the
+	// same machine as the attaching client, so its own config.toml is the same
+	// file; read it fresh (not cached) so a config change takes effect on the
+	// next new window without restarting the daemon.
 	if shell := preferredShellFromConfig(); shell != "" {
 		return shell
 	}

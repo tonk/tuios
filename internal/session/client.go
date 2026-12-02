@@ -362,6 +362,12 @@ func detectTerminalEnv() (termType, colorTerm string) {
 
 // detectShell detects the user's preferred shell.
 func detectShell() string {
+	// appearance.preferred_shell wins, as it does for a local window. The
+	// daemon takes this value as SessionConfig.Shell, which outranks its own
+	// config lookup, so sending $SHELL here would silently override it.
+	if shell := preferredShellFromConfig(); shell != "" {
+		return shell
+	}
 	// Check SHELL environment variable
 	if shell := os.Getenv("SHELL"); shell != "" {
 		return shell
