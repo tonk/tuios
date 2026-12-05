@@ -215,6 +215,8 @@ func NewOS(opts OSOptions) *OS {
 		if cfg.Debug.ShowKeyEvents {
 			os.ShowKeys = true
 		}
+		os.KeysPosition = cfg.Debug.ShowKeyPosition
+		os.KeysScale = cfg.Debug.ShowKeyScale
 		if cfg.Hooks != nil {
 			os.HookManager.LoadFromConfig(cfg.Hooks)
 		}

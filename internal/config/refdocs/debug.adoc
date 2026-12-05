@@ -8,3 +8,12 @@ It is meant for screencasts, presentations and live demos, where the audience ot
 The same overlay is toggled with the `+--show-keys+` command-line flag, the leader key followed by `D` and `k`, the command palette, and the settings page.
 Every toggle from within tuios writes the new state back to this option, so it survives a restart.
 See xref:showkeys.adoc#doc-showkeys[Showkeys Overlay] for details.
+
+@@ show_key_position
+The corner the showkeys overlay is drawn in: `+"bottom-right"+` (the default, above a bottom dock) `+"top-right"+`, or `+"top-left"+` (both below a top dock).
+
+@@ show_key_scale
+The size of the showkeys overlay.
+`+1+` is the normal size.
+`+2+` draws the keys twice as large: three rows tall, with fullwidth text.
+A terminal cannot change its font size, so this is the largest the overlay can get without a bigger font.

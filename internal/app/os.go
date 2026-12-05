@@ -485,6 +485,8 @@ type OS struct {
 	ShowKeys          bool       // True when the showkeys overlay is enabled
 	RecentKeys        []KeyEvent // Ring buffer of recently pressed keys
 	KeyHistoryMaxSize int        // Maximum number of keys to display (default: 5)
+	KeysPosition      string     // Keycast corner: "bottom-right" (default) or "top-right"
+	KeysScale         int        // Keycast size: 1 (default) or 2 (twice as large)
 	// Tape scripting support
 	ScriptPlayer       any       // *tape.Player - script playback engine
 	ScriptMode         bool      // True when running a tape script

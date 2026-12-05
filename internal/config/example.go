@@ -193,6 +193,8 @@ var exampleTables = []exampleTable{
 		Path: "debug",
 		Fields: []exampleField{
 			{"show_key_events", "false", "Show the on-screen showkeys overlay: the last several keypresses as pills, bottom-right."},
+			{"show_key_position", `"bottom-right"`, "Corner of the showkeys overlay: bottom-right, top-right or top-left."},
+			{"show_key_scale", "1", "Size of the showkeys overlay: 1 (normal) or 2 (twice as large)."},
 		},
 	},
 	{

@@ -343,6 +343,17 @@ func validateAppearanceEnums(cfg *UserConfig, result *ValidationResult) {
 		})
 	}
 
+	switch cfg.Debug.ShowKeyPosition {
+	case "", "bottom-right", "top-right", "top-left":
+	default:
+		result.Warnings = append(result.Warnings, ValidationError{Field: "debug", Key: "show_key_position",
+			Message: fmt.Sprintf("'%s' is not a valid value (allowed: bottom-right, top-right, top-left); falling back to default", cfg.Debug.ShowKeyPosition)})
+	}
+	if v := cfg.Debug.ShowKeyScale; v != 0 && v != 1 && v != 2 {
+		result.Warnings = append(result.Warnings, ValidationError{Field: "debug", Key: "show_key_scale",
+			Message: fmt.Sprintf("%d is not a valid value (allowed: 1, 2); falling back to default", v)})
+	}
+
 	checkEnum("border_style", cfg.Appearance.BorderStyle, BorderStyles)
 	checkEnum("dockbar_position", cfg.Appearance.DockbarPosition,
 		[]string{"bottom", "top", "hidden"})

@@ -77,6 +77,11 @@ type DebugConfig struct {
 	// --show-keys flag, the settings entry, the command palette, and the
 	// leader-D-k keybinding. Default false.
 	ShowKeyEvents bool `toml:"show_key_events"`
+	// ShowKeyPosition is the corner of the keycast: "bottom-right" (default) or
+	// "top-right".
+	ShowKeyPosition string `toml:"show_key_position"`
+	// ShowKeyScale is the keycast size: 1 (default) or 2, twice as large.
+	ShowKeyScale int `toml:"show_key_scale"`
 }
 
 // ClassroomConfig holds trainer-console settings for tuios-web's PAM

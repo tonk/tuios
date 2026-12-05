@@ -586,12 +586,23 @@ func (m *OS) renderOverlays() []*lipgloss.Layer {
 			contentHeight := lipgloss.Height(showkeysContent)
 
 			dockOffset := 0
-			if config.DockbarPosition == "bottom" {
-				dockOffset = config.DockHeight()
+			var y int
+			if m.KeysPosition == "top-right" || m.KeysPosition == "top-left" {
+				if config.DockbarPosition == "top" {
+					dockOffset = config.DockHeight()
+				}
+				y = dockOffset
+			} else {
+				if config.DockbarPosition == "bottom" {
+					dockOffset = config.DockHeight()
+				}
+				y = max(m.GetRenderHeight()-contentHeight-dockOffset, 0)
 			}
 
 			x := max(m.GetRenderWidth()-contentWidth-rightMargin, 0)
-			y := max(m.GetRenderHeight()-contentHeight-dockOffset, 0)
+			if m.KeysPosition == "top-left" {
+				x = rightMargin
+			}
 
 			zIndex := config.ZIndexNotifications + 1
 			if m.ShowHelp {

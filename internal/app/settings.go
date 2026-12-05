@@ -845,6 +845,31 @@ func (m *OS) settingsCategories() []settingsCategory {
 					m.ShowKeys = v
 					m.setDebug(func(d *config.DebugConfig) { d.ShowKeyEvents = v })
 				}),
+			enumItem("Keycast position", "Corner the keycast is drawn in", []string{"bottom-right", "top-right", "top-left"},
+				func() string {
+					if m.KeysPosition == "top-right" || m.KeysPosition == "top-left" {
+						return m.KeysPosition
+					}
+					return "bottom-right"
+				},
+				func(m *OS, v string) {
+					m.KeysPosition = v
+					m.setDebug(func(d *config.DebugConfig) { d.ShowKeyPosition = v })
+				}),
+			enumItem("Keycast size", "1 = normal, 2 = twice as large", []string{"1", "2"},
+				func() string {
+					if m.KeysScale == 2 {
+						return "2"
+					}
+					return "1"
+				},
+				func(m *OS, v string) {
+					m.KeysScale = 1
+					if v == "2" {
+						m.KeysScale = 2
+					}
+					m.setDebug(func(d *config.DebugConfig) { d.ShowKeyScale = m.KeysScale })
+				}),
 			boolItem("Check for updates", "Check GitHub for a newer tuios release every 12 hours and show it in the dock",
 				func() bool { return config.CheckForUpdates },
 				func(m *OS, v bool) {

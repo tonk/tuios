@@ -191,29 +191,47 @@ func (m *OS) CleanupExpiredKeys(timeout time.Duration) {
 // an over-wide strip would otherwise start off the left edge of the screen with
 // its first pills unreadable.
 func (m *OS) renderShowkeysFitted(maxWidth int) string {
-	out := m.renderShowkeys()
+	scale := m.KeysScale
+	out := renderShowkeysFrom(m.RecentKeys, scale)
 	if maxWidth <= 0 || lipgloss.Width(out) <= maxWidth {
 		return out
 	}
 	keys := m.RecentKeys
 	for len(keys) > 1 && lipgloss.Width(out) > maxWidth {
 		keys = keys[1:]
-		out = renderShowkeysFrom(keys)
+		out = renderShowkeysFrom(keys, scale)
 	}
 	if lipgloss.Width(out) > maxWidth {
-		out = ansi.Truncate(out, maxWidth, "")
+		lines := strings.Split(out, "\n")
+		for i, l := range lines {
+			lines[i] = ansi.Truncate(l, maxWidth, "")
+		}
+		out = strings.Join(lines, "\n")
 	}
 	return out
 }
 
-// renderShowkeys renders the showkeys overlay with styled key display.
-// Returns the rendered content as a styled lipgloss string.
-func (m *OS) renderShowkeys() string {
-	return renderShowkeysFrom(m.RecentKeys)
+// fullwidth maps printable ASCII to its fullwidth form, which occupies two
+// cells and so draws the text twice as wide.
+func fullwidth(s string) string {
+	var sb strings.Builder
+	for _, r := range s {
+		switch {
+		case r == ' ':
+			sb.WriteRune('\u3000')
+		case r > ' ' && r <= '~':
+			sb.WriteRune(r - '!' + '\uFF01')
+		default:
+			sb.WriteRune(r)
+		}
+	}
+	return sb.String()
 }
 
 // renderShowkeysFrom renders a specific run of key events as the pill strip.
-func renderShowkeysFrom(recentKeys []KeyEvent) string {
+// With scale 2 the pills are three rows tall and the text is fullwidth, so the
+// strip is drawn twice as large; any other scale is the normal size.
+func renderShowkeysFrom(recentKeys []KeyEvent, scale int) string {
 	if len(recentKeys) == 0 {
 		return ""
 	}
@@ -248,6 +266,7 @@ func renderShowkeysFrom(recentKeys []KeyEvent) string {
 		Foreground(leaderKeyPillColor)
 
 	var renderedKeys []string
+	big := scale == 2
 
 	for _, keyEvent := range recentKeys {
 		var keyStr string
@@ -278,6 +297,17 @@ func renderShowkeysFrom(recentKeys []KeyEvent) string {
 		// Check if this is the leader key
 		isLeaderKey := normalizedKeyCombination == strings.ToLower(config.LeaderKey)
 
+		if big {
+			bg, fg := keyPillStyle, keyPillStyle
+			if isLeaderKey {
+				bg, fg = leaderKeyPillStyle, leaderKeyPillStyle
+			}
+			text := " " + fullwidth(keyStr) + " "
+			blank := bg.Render(strings.Repeat(" ", lipgloss.Width(text)))
+			renderedKeys = append(renderedKeys, blank+"\n"+fg.Render(text)+"\n"+blank)
+			continue
+		}
+
 		// Create pill-style element using Powerline semicircles: ▌ key ▐
 		var left, content, right string
 		if isLeaderKey {
@@ -296,8 +326,24 @@ func renderShowkeysFrom(recentKeys []KeyEvent) string {
 	}
 
 	// Join keys horizontally with 1 cell padding between them
+	if big {
+		return lipgloss.JoinHorizontal(lipgloss.Top, joinWithGap(renderedKeys)...)
+	}
 	keysContent := strings.Join(renderedKeys, " ")
 
 	// Return just the styled keys content
 	return keysContent
+}
+
+// joinWithGap interleaves a one-cell, three-row gap between multi-line pills.
+func joinWithGap(pills []string) []string {
+	gap := " \n \n "
+	out := make([]string, 0, len(pills)*2)
+	for i, p := range pills {
+		if i > 0 {
+			out = append(out, gap)
+		}
+		out = append(out, p)
+	}
+	return out
 }
