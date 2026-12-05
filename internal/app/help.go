@@ -395,6 +395,8 @@ func generateDebugBindings(registry *config.KeybindRegistry) []HelpBinding {
 		{"debug_prefix_logs", "Toggle log viewer"},
 		{"debug_prefix_cache", "Toggle cache stats"},
 		{"debug_prefix_showkeys", "Toggle showkeys"},
+		{"debug_prefix_showkeys_scale", "Toggle showkeys size (1x/2x)"},
+		{"debug_prefix_showkeys_position", "Cycle showkeys position"},
 		{"debug_prefix_animations", "Toggle animations"},
 		{"debug_prefix_reload_theme", "Reload custom theme files"},
 	}

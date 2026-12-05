@@ -72,6 +72,8 @@ While TUIOS is running, toggle showkeys:
 
 ....
 Ctrl+B D k               # Via debug prefix menu
+Ctrl+B D s               # Toggle normal / twice the size
+Ctrl+B D p               # Cycle bottom-right / top-right / top-left
 ....
 
 Showkeys state persists for the current session but resets on restart unless you use `--show-keys` flag.

@@ -102,6 +102,8 @@ func (d *ActionDispatcher) registerPrefixHandlers() {
 	d.Register("debug_prefix_logs", handleDebugLogs)
 	d.Register("debug_prefix_cache", handleDebugCache)
 	d.Register("debug_prefix_showkeys", handleDebugShowkeys)
+	d.Register("debug_prefix_showkeys_scale", handleDebugShowkeysScale)
+	d.Register("debug_prefix_showkeys_position", handleDebugShowkeysPosition)
 	d.Register("debug_prefix_animations", handleDebugAnimations)
 	d.Register("debug_prefix_reload_theme", handleDebugReloadTheme)
 	d.Register("debug_prefix_cancel", handlePrefixCancel)
@@ -605,6 +607,18 @@ func handleDebugCache(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
 func handleDebugShowkeys(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
 	o.ToggleShowKeys()
 	toggleNotify(o, "Showkeys", o.ShowKeys)
+	return o, nil
+}
+
+func handleDebugShowkeysScale(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
+	o.ToggleKeysScale()
+	o.ShowNotification(fmt.Sprintf("Showkeys size %dx", max(o.KeysScale, 1)), "info", config.NotificationDuration)
+	return o, nil
+}
+
+func handleDebugShowkeysPosition(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
+	o.CycleKeysPosition()
+	o.ShowNotification("Showkeys position: "+o.KeysPosition, "info", config.NotificationDuration)
 	return o, nil
 }
 

@@ -1737,6 +1737,14 @@ Debug and development tools sub-menu, reached with the leader key then "D".
 |`++k++`
 |Toggle showkeys overlay
 
+|`++debug_prefix_showkeys_position++`
+|`++p++`
+|Cycle showkeys position
+
+|`++debug_prefix_showkeys_scale++`
+|`++s++`
+|Toggle showkeys size (1x/2x)
+
 |===
 
 [#cfg-keybindings-layout]

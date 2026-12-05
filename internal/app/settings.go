@@ -190,6 +190,27 @@ func (m *OS) setDebug(fn func(d *config.DebugConfig)) {
 	}
 }
 
+// ToggleKeysScale switches the keycast between normal and twice the size and
+// persists the choice in [debug] show_key_scale.
+func (m *OS) ToggleKeysScale() {
+	if m.KeysScale == 2 {
+		m.KeysScale = 1
+	} else {
+		m.KeysScale = 2
+	}
+	m.setDebug(func(d *config.DebugConfig) { d.ShowKeyScale = m.KeysScale })
+	m.persistSettings()
+}
+
+// CycleKeysPosition moves the keycast to the next corner and persists the
+// choice in [debug] show_key_position.
+func (m *OS) CycleKeysPosition() {
+	order := []string{"bottom-right", "top-right", "top-left"}
+	m.KeysPosition = cycleEnum(order, m.KeysPosition, 1)
+	m.setDebug(func(d *config.DebugConfig) { d.ShowKeyPosition = m.KeysPosition })
+	m.persistSettings()
+}
+
 // ToggleShowKeys flips the showkeys overlay, mirrors the new state into the
 // persisted [debug] show_key_events config, and saves it. Shared by the settings
 // toggle, the command-palette entry, and the keybinding so all of them stay in

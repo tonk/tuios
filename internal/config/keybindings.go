@@ -55,6 +55,8 @@ func GetPrefixKeybindingGroups(prefixType string, registry *KeybindRegistry, isD
 		return []KeybindingGroup{{Bindings: []Keybinding{
 			{"l", "Toggle log viewer"},
 			{"c", "Toggle cache statistics"},
+			{"s", "Toggle showkeys size (1x/2x)"},
+			{"p", "Cycle showkeys position"},
 			{"k", "Toggle showkeys overlay"},
 			{"a", "Toggle animations"},
 			{"r", "Reload custom theme files"},
@@ -226,6 +228,8 @@ func getLivePrefixKeybindingGroups(prefixType string, registry *KeybindRegistry,
 		b = add(b, "debug_prefix_logs", "Toggle log viewer")
 		b = add(b, "debug_prefix_cache", "Toggle cache statistics")
 		b = add(b, "debug_prefix_showkeys", "Toggle showkeys overlay")
+		b = add(b, "debug_prefix_showkeys_scale", "Toggle showkeys size (1x/2x)")
+		b = add(b, "debug_prefix_showkeys_position", "Cycle showkeys position")
 		b = add(b, "debug_prefix_animations", "Toggle animations")
 		b = add(b, "debug_prefix_reload_theme", "Reload custom theme files")
 		b = add(b, "debug_prefix_cancel", "Cancel")

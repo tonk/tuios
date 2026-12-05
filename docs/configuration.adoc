@@ -311,6 +311,8 @@ Debug and development tools submenu (Ctrl{plus}B {plus} D).
 * `+debug_prefix_cache+` - Toggle cache statistics (Ctrl{plus}B D c)
 * `+debug_prefix_animations+` - Toggle UI animations (Ctrl{plus}B D a)
 * `+debug_prefix_showkeys+` - Toggle the showkeys overlay (Ctrl{plus}B D k)
+* `+debug_prefix_showkeys_scale+` - Toggle the showkeys overlay between normal and twice the size (Ctrl{plus}B D s)
+* `+debug_prefix_showkeys_position+` - Cycle the showkeys overlay through bottom-right, top-right and top-left (Ctrl{plus}B D p)
 * `+debug_prefix_reload_theme+` - Reload custom theme files from `~/.config/tuios/themes/` without restarting (Ctrl{plus}B D r). Editing `config.toml` already does this too - `ApplyAppearanceConfig` re-scans the themes directory on every config reload, live or manual - this is for when only a theme file itself changed, since nothing watches that directory the way `config.toml` is watched.
 * `+debug_prefix_cancel+` - Cancel debug prefix mode (Esc)
 
