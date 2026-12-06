@@ -106,7 +106,7 @@ func TestExampleConfigCoversAllHookEvents(t *testing.T) {
 // uncommentableLine matches a documented "# key = value ..." line so it can
 // be uncommented for the round-trip parse test below, while leaving plain
 // prose comment lines (which don't look like "key = value") alone.
-var uncommentableLine = regexp.MustCompile(`^# ([A-Za-z0-9_.-]+ = .*)$`)
+var uncommentableLine = regexp.MustCompile(`^# ([A-Za-z0-9_.-]+ +=  *.*)$`)
 
 // TestGenerateExampleConfigParses uncomments every documented key in the
 // generated file and parses the result as TOML, catching a malformed literal

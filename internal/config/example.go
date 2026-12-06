@@ -293,8 +293,9 @@ func GenerateExampleConfig() string {
 	}
 
 	b.WriteString("\n[keybindings]\n")
-	for _, f := range findExampleTable("keybindings").Fields {
-		writeExampleField(&b, f)
+	kbFields := findExampleTable("keybindings").Fields
+	for _, f := range kbFields {
+		writeExampleField(&b, f, exampleKeyWidth(kbFields))
 	}
 
 	for _, sec := range keybindSectionDocs {
@@ -311,13 +312,13 @@ func GenerateExampleConfig() string {
 			names = append(names, name)
 		}
 		sort.Strings(names)
-		assignments := make([]string, len(names))
+		values := make([]string, len(names))
 		comments := make([]string, len(names))
 		for i, name := range names {
-			assignments[i] = fmt.Sprintf("%s = %s", name, tomlStringArray(actions[name]))
+			values[i] = tomlStringArray(actions[name])
 			comments[i] = describeAction(name)
 		}
-		writeAlignedComments(&b, assignments, comments)
+		writeAlignedComments(&b, names, values, comments)
 	}
 
 	b.WriteString("\n[env]\n")
@@ -334,13 +335,15 @@ func GenerateExampleConfig() string {
 		"parent environment plus event-specific TUIOS_* variables. See docs/hooks.adoc.")
 	b.WriteString("#\n")
 	events := hooks.AllEvents()
-	assignments := make([]string, len(events))
+	keys := make([]string, len(events))
+	values := make([]string, len(events))
 	comments := make([]string, len(events))
 	for i, event := range events {
-		assignments[i] = fmt.Sprintf(`%s = ""`, event)
+		keys[i] = string(event)
+		values[i] = `""`
 		comments[i] = hookEventDescriptions[event]
 	}
-	writeAlignedComments(&b, assignments, comments)
+	writeAlignedComments(&b, keys, values, comments)
 
 	return b.String()
 }
@@ -356,14 +359,25 @@ func findExampleTable(path string) exampleTable {
 
 func writeExampleTable(b *strings.Builder, tbl exampleTable) {
 	fmt.Fprintf(b, "\n[%s]\n", tbl.Path)
+	width := exampleKeyWidth(tbl.Fields)
 	for _, f := range tbl.Fields {
-		writeExampleField(b, f)
+		writeExampleField(b, f, width)
 	}
 }
 
-func writeExampleField(b *strings.Builder, f exampleField) {
+// exampleKeyWidth is the width of the longest key in fields, so the '=' of
+// every setting in a section lines up.
+func exampleKeyWidth(fields []exampleField) int {
+	width := 0
+	for _, f := range fields {
+		width = max(width, len(f.Key))
+	}
+	return width
+}
+
+func writeExampleField(b *strings.Builder, f exampleField, width int) {
 	writeWrappedComment(b, f.Desc)
-	fmt.Fprintf(b, "# %s = %s\n", f.Key, f.Example)
+	fmt.Fprintf(b, "# %-*s = %s\n", width, f.Key, f.Example)
 }
 
 // writeWrappedComment writes text as one or more "# "-prefixed lines, each no
@@ -386,24 +400,23 @@ func writeWrappedComment(b *strings.Builder, text string) {
 	}
 }
 
-// writeAlignedComments writes one "# assignment  # comment" line per pair,
-// with every "# comment" column starting at the same position - the widest
-// assignment in the batch plus one gap - so a section of keybindings or hooks
-// reads as a table instead of a ragged list. A pair with an empty comment
-// still gets the padding trimmed rather than left trailing.
-func writeAlignedComments(b *strings.Builder, assignments, comments []string) {
-	width := 0
-	for _, a := range assignments {
-		if len(a) > width {
-			width = len(a)
-		}
+// writeAlignedComments writes one "# key = value  # comment" line per entry,
+// with every '=' in the same column (the widest key in the batch) and every
+// "# comment" starting at the same position after the widest value, so a
+// section of keybindings or hooks reads as a table instead of a ragged list.
+// An entry with an empty comment gets no trailing padding.
+func writeAlignedComments(b *strings.Builder, keys, values, comments []string) {
+	keyWidth, valueWidth := 0, 0
+	for i := range keys {
+		keyWidth = max(keyWidth, len(keys[i]))
+		valueWidth = max(valueWidth, len(values[i]))
 	}
-	for i, a := range assignments {
+	for i := range keys {
 		if comments[i] == "" {
-			fmt.Fprintf(b, "# %s\n", a)
+			fmt.Fprintf(b, "# %-*s = %s\n", keyWidth, keys[i], values[i])
 			continue
 		}
-		fmt.Fprintf(b, "# %-*s  # %s\n", width, a, comments[i])
+		fmt.Fprintf(b, "# %-*s = %-*s  # %s\n", keyWidth, keys[i], valueWidth, values[i], comments[i])
 	}
 }
 
