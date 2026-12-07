@@ -1,8 +1,8 @@
 [#doc-tuios-book]
 = TUIOS — The Terminal UI Operating System
 Gaurav Gosain; Ton Kersten <tonk@smartowl.nl>
-:revnumber: v0.9.17
-:revdate: 2026-12-05
+:revnumber: v0.9.18
+:revdate: 2026-12-07
 :doctype: book
 :book:
 ifdef::backend-pdf[]
