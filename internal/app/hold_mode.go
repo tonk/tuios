@@ -89,6 +89,26 @@ func (m *OS) HoldModeUnsupportedReason() string {
 		"this one does not, so " + m.HoldModeKey() + " is inert"
 }
 
+// holdModeWarning returns the reason to show for an inert hold key when the
+// enhancement answer with these flags settles it, and only the first time.
+//
+// Only an answer to tuios's own request settles it. tuios always asks for
+// alternate-key reporting, so an answer without that flag is either from a
+// terminal that does next to none of the protocol or, more commonly, the answer
+// to the empty frame Bubble Tea can flush before tuios has drawn anything. kitty
+// answers that one with bare disambiguation, and warning on it told kitty users
+// their terminal could not report key releases.
+func (m *OS) holdModeWarning(flags int) string {
+	if m.holdWarned || flags&ansi.KittyReportAlternateKeys == 0 {
+		return ""
+	}
+	reason := m.HoldModeUnsupportedReason()
+	if reason != "" {
+		m.holdWarned = true
+	}
+	return reason
+}
+
 // HoldModeActive reports whether the trigger is being held right now. The
 // renderer reads this the way it reads Mode, since the user has to be able to
 // see which mode they are in.

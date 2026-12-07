@@ -22,7 +22,14 @@ func (m *OS) keyboardEnhancements() tea.KeyboardEnhancements {
 		// parses.
 		ReportAlternateKeys: true,
 	}
-	if !m.HoldModeAvailable() {
+	// Asked for whenever a hold key is bound, not only while the last answer
+	// allowed it. A terminal masks off what it cannot do, so asking costs
+	// nothing; not asking would turn one early answer into a permanent refusal.
+	// Bubble Tea can flush an empty frame (bare disambiguation, main screen)
+	// before tuios has drawn anything, and the host's answer to that one lacks
+	// event types even on kitty. Dropping the flag on that answer meant it was
+	// never asked for again.
+	if m.HoldModeKey() == "" {
 		return enhancements
 	}
 	// Release events are the only honest way to know a key is still down.

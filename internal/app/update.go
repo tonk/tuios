@@ -1435,7 +1435,7 @@ func (m *OS) Update(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		}
 		// A hold key that the terminal cannot support has to say so rather than
 		// leave the user pressing a key that does nothing.
-		if reason := m.HoldModeUnsupportedReason(); reason != "" && first {
+		if reason := m.holdModeWarning(msg.Flags); reason != "" {
 			m.ShowNotification(reason, "warning", config.NotificationDuration)
 		}
 		return m, nil
