@@ -191,6 +191,13 @@ func HandleKeyPress(msg tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) {
 	}
 	msg = o.StripHoldModifier(msg)
 
+	// A modifier struck on its own, on the way to a capital or a chord, is not
+	// the key the prefix is waiting for. Without this, Shift after the leader
+	// closes the popup before the letter arrives.
+	if isModifierOnlyKey(msg) && prefixPending(o) {
+		return o, nil
+	}
+
 	// A chord that only resolved because tuios recognised the character macOS
 	// composed out of it is proof the Option key is not being sent as Alt.
 	if chord, ok := macOptionChord(msg); ok && chord != msg.Keystroke() {
