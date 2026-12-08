@@ -2,8 +2,8 @@
 = Using TUIOS as a Library
 ifndef::book[]
 Gaurav Gosain; Ton Kersten <tonk@smartowl.nl>
-:revnumber: v0.9.18
-:revdate: 2026-12-07
+:revnumber: v0.9.19
+:revdate: 2026-12-08
 ifdef::backend-pdf[]
 :title-page:
 :pdf-theme: tuios
