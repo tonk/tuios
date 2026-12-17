@@ -47,6 +47,22 @@ Most of these options can also be changed live from the in-app settings page, wh
 Several have a command-line flag as well (for example `--border-style` or `--dockbar-position`); a flag given on the command line wins over the file.
 See the xref:configuration.adoc#doc-configuration[Configuration Guide] for where the file lives and how it is loaded.
 
+[#cfg-appearance-allow-guest-osc52]
+=== allow_guest_osc52
+
+[horizontal]
+Type:: boolean
+Default:: `++false++`
+
+Lets a program inside a pane set the *system* clipboard through OSC 52 (`ESC]52;...`), the sequence vim's `+y` with `clipboard=unnamedplus` and tmux's `copy-command`-less setup use.
+With the default `false`, a guest's OSC 52 set is kept to the pane's own clipboard and never reaches the system clipboard or the host terminal.
+
+The reason for the default is that the sequence is ordinary output: a pane that renders `curl hostile.site | cat` can carry it, and with the gate open that silently overwrites whatever the user last copied, with no notification and no way to tell where the new content came from.
+Kitty and xterm ship the same restriction; tmux calls the knob `set-clipboard`.
+TUIOS's own copy actions — copy on select, `y` in copy mode, the scrollback browser — do not come through this gate and copy as before.
+
+Set it to `true` if you rely on programs inside panes writing the clipboard directly; that is a statement about what you run there, so turn it on per machine rather than in a shared dotfiles config.
+
 [#cfg-appearance-alt-drag]
 === alt_drag
 

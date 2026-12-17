@@ -84,6 +84,13 @@ func (m *OS) setupClipboardPassthrough(window *terminal.Window) {
 		return
 	}
 	window.ClipboardSetFunc = func(text string) {
+		// Guest-to-host clipboard (OSC 52) is opt-in: any output a pane
+		// renders can carry the sequence, so with the gate open every guest
+		// can silently overwrite the system clipboard. TUIOS's own copy
+		// actions do not come through here and are unaffected.
+		if !config.AllowGuestOSC52 {
+			return
+		}
 		if m.PendingClipboardSet != nil {
 			select {
 			case m.PendingClipboardSet <- text:

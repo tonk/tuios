@@ -979,6 +979,14 @@ var ScrollLines = 3
 // Set via appearance.copy_on_select config.
 var CopyOnSelect = true
 
+// AllowGuestOSC52 lets a program inside a pane set the system clipboard
+// through OSC 52. It defaults off: any output a pane renders can carry the
+// sequence, so with it on, `curl hostile.site | cat` silently overwrites
+// whatever the user had copied. TUIOS's own copy actions (copy on select, y
+// in copy mode) do not go through this and keep working either way.
+// Set via appearance.allow_guest_osc52 config.
+var AllowGuestOSC52 = false
+
 // OpenURLOnDoubleClick opens an http(s) URL in the default browser when it is
 // double-clicked in a pane, on top of selecting (and copying) it as a word.
 // Off leaves a double-click on a URL an ordinary word selection.
