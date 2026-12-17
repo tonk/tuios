@@ -137,6 +137,13 @@ type Emulator struct {
 	// Sixel graphics passthrough callback
 	sixelPassthroughFunc func(cmd *SixelCommand, cursorX, cursorY, absLine int)
 
+	// Sixel trim callback: fired when the main screen's scrollback ring
+	// overwrites lines, after the emulator's own consumers (semantic
+	// markers, sixelMain placements) have adjusted. Set by the app layer so
+	// its passthrough placement records, which mirror sixelMain's
+	// coordinate space, shift and drop the same way.
+	sixelTrimFunc func(n int)
+
 	// Text sizing (OSC 66) passthrough callback
 	textSizingFunc func(rawOSC []byte, cursorX, cursorY, scale, textLen int)
 
@@ -216,10 +223,18 @@ func NewEmulator(w, h int) *Emulator {
 
 	t.semanticMarkers = NewSemanticMarkerList(10000)
 
-	// Wire scrollback trim to semantic markers adjustment
+	// Wire scrollback trim to semantic markers adjustment and sixel
+	// placement cleanup. Both live in the same absolute-line coordinate
+	// space, so a ring-buffer overwrite that drops lines must shift or drop
+	// them the same way, or their positions drift and their payloads
+	// outlive the lines they were drawn on.
 	if sb := t.scrs[0].Scrollback(); sb != nil {
 		sb.SetOnTrim(func(n int) {
 			t.semanticMarkers.AdjustForScrollbackTrim(n)
+			t.sixelMain.AdjustForScrollbackTrim(n)
+			if t.sixelTrimFunc != nil {
+				t.sixelTrimFunc(n)
+			}
 		})
 	}
 
@@ -1477,6 +1492,15 @@ func (e *Emulator) registerSixelGraphicsHandler() {
 
 func (e *Emulator) SetSixelPassthroughFunc(fn func(cmd *SixelCommand, cursorX, cursorY, absLine int)) {
 	e.sixelPassthroughFunc = fn
+}
+
+// SetSixelTrimFunc sets a callback fired when the main screen's scrollback
+// ring overwrites lines, after semantic markers and the local sixel
+// placements have been adjusted. The passthrough layer uses it to shift and
+// drop its own placement records, which live in the same absolute-line
+// space.
+func (e *Emulator) SetSixelTrimFunc(fn func(n int)) {
+	e.sixelTrimFunc = fn
 }
 
 func (e *Emulator) SetTextSizingFunc(fn func(rawOSC []byte, cursorX, cursorY, scale, textLen int)) {

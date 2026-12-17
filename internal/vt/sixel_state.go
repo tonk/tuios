@@ -61,10 +61,21 @@ func (s *SixelState) SetChangeCallback(cb func()) {
 	s.changeCallback = cb
 }
 
+// maxSixelPlacements bounds how many placements a SixelState keeps. A
+// placement holds the raw sixel bytes (Data and RawSequence, each up to the
+// parser's 4 MB data cap), and nothing removed them once placed: different
+// images at different positions stacked up without end even after scrolling
+// out of view, growing the client and daemon processes toward OOM. The cap
+// evicts oldest first, matching kitty's storage budget in kitty_state.go.
+const maxSixelPlacements = 512
+
 // AddPlacement adds a new sixel placement.
 func (s *SixelState) AddPlacement(p *SixelPlacement) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for len(s.placements) >= maxSixelPlacements {
+		s.placements = s.placements[1:]
+	}
 	s.placements = append(s.placements, p)
 	if s.changeCallback != nil {
 		s.changeCallback()
@@ -103,6 +114,35 @@ func (s *SixelState) GetVisiblePlacements(scrollbackLen, scrollOffset, viewportH
 	}
 
 	return visible
+}
+
+// AdjustForScrollbackTrim shifts every placement down by the number of lines
+// the scrollback ring overwrote, and drops placements that are now entirely
+// above the start of history - their lines no longer exist, so neither the
+// placement nor its payload has anything to anchor to. This is the same
+// adjustment SemanticMarkerList.AdjustForScrollbackTrim makes for OSC 133
+// markers, and it is what ties placement memory to the scrollback bound:
+// without it, sixel payloads outlived their lines forever.
+func (s *SixelState) AdjustForScrollbackTrim(linesRemoved int) {
+	if linesRemoved <= 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	kept := s.placements[:0]
+	for _, p := range s.placements {
+		p.AbsoluteLine -= linesRemoved
+		if p.AbsoluteLine+p.Rows > 0 {
+			kept = append(kept, p)
+		}
+	}
+	if len(kept) != len(s.placements) {
+		s.placements = kept
+		if s.changeCallback != nil {
+			s.changeCallback()
+		}
+	}
 }
 
 // Clear removes all placements.

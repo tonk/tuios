@@ -176,6 +176,45 @@ func (sp *SixelPassthrough) ClearWindow(windowID string) {
 	sixelPassthroughLog("ClearWindow: windowID=%s", windowID[:min(8, len(windowID))])
 }
 
+// AdjustForScrollbackTrim shifts a window's placements down by the number of
+// lines the guest's scrollback ring overwrote, and drops the ones that are
+// now entirely above the start of history - the same adjustment the
+// emulator's local SixelState and its semantic markers make, so the three
+// stay in one coordinate space and the passthrough's raw sixel payloads
+// (each up to the parser's 4 MB data cap) cannot outlive their lines.
+// Placements that were rendered on the host are hidden first, so their area
+// is cleared instead of leaving stale pixels behind.
+func (sp *SixelPassthrough) AdjustForScrollbackTrim(windowID string, linesRemoved int) {
+	if linesRemoved <= 0 {
+		return
+	}
+	sp.mu.Lock()
+	defer sp.mu.Unlock()
+
+	placements := sp.placements[windowID]
+	if len(placements) == 0 {
+		return
+	}
+
+	kept := placements[:0]
+	for _, p := range placements {
+		// Alt-screen placements anchor to the viewport, not to scrollback;
+		// a scrollback trim does not move them.
+		if p.PlacedOnAltScreen {
+			kept = append(kept, p)
+			continue
+		}
+		p.AbsoluteLine -= linesRemoved
+		if p.AbsoluteLine+p.Rows <= 0 {
+			// Fully scrolled out of history.
+			sp.hidePlacement(p)
+			continue
+		}
+		kept = append(kept, p)
+	}
+	sp.placements[windowID] = kept
+}
+
 // ClearAltScreenPlacements removes placements that were made on the alt screen.
 // Called when transitioning from alt screen to normal screen.
 func (sp *SixelPassthrough) ClearAltScreenPlacements(windowID string) {
@@ -540,6 +579,14 @@ func (m *OS) setupSixelPassthrough(window *terminal.Window) {
 			win.IsAltScreen(),
 			cw, ch,
 		)
+	})
+
+	// Keep the passthrough's placement records in step with the guest's
+	// scrollback: the emulator fires this when its ring overwrites lines,
+	// and placements shifted or dropped here stay aligned with the text and
+	// release their raw sequences instead of holding them forever.
+	window.Terminal.SetSixelTrimFunc(func(n int) {
+		m.SixelPassthrough.AdjustForScrollbackTrim(win.ID, n)
 	})
 
 	sixelPassthroughLog("setupSixelPassthrough: configured for window %s", window.ID[:min(8, len(window.ID))])
