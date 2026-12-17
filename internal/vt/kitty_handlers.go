@@ -99,7 +99,10 @@ func (h *KittyGraphicsHandler) handleTransmit(cmd *KittyCommand, place bool) boo
 				}
 				img.Data = decompressed
 			}
-			h.state.AddImage(img)
+			if !h.state.AddImage(img) {
+				h.sendResponse(cmd, false, "ENOMEM:image storage budget exceeded")
+				return true
+			}
 			if place {
 				h.placeImageAtCursor(img, cmd)
 			}
@@ -158,7 +161,10 @@ func (h *KittyGraphicsHandler) handleTransmit(cmd *KittyCommand, place bool) boo
 		TransmitTime: time.Now(),
 	}
 
-	h.state.AddImage(img)
+	if !h.state.AddImage(img) {
+		h.sendResponse(cmd, false, "ENOMEM:image storage budget exceeded")
+		return true
+	}
 	kittyDebugLog("Image stored: id=%d, size=%dx%d, format=%c, dataLen=%d",
 		img.ID, img.Width, img.Height, img.Format, len(img.Data))
 
