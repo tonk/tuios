@@ -292,6 +292,7 @@ func TestLifecycleEventsFireExactlyOnce(t *testing.T) {
 // TestLifecycleEventSequenceIsMonotonic verifies events keep strictly increasing
 // sequence numbers across a mix of headless operations.
 func TestLifecycleEventSequenceIsMonotonic(t *testing.T) {
+	skipIfShellRetitles(t)
 	d, sp := startTestDaemon(t)
 	sess := makeSessionWithWindow(t, d, "work")
 	sub := subscribeTo(t, sp, "work", lifecycleTypes...)
