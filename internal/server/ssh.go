@@ -38,6 +38,12 @@ type SSHServerConfig struct {
 	// refuses input and window-management actions from all of them. There is
 	// no per-connection selection, so this is server-wide, not per-client.
 	ReadOnly bool
+	// AuthorizedKeysPath points at an authorized_keys-format file. When set,
+	// connections must present one of its public keys: the SSH library
+	// disables NoClientAuth as soon as a public-key handler is registered.
+	// When empty, the server keeps NoClientAuth, and StartSSHServer says so
+	// in a startup warning rather than leaving it implicit.
+	AuthorizedKeysPath string
 }
 
 // sshServerContext holds the server-wide context for daemon mode
@@ -92,20 +98,46 @@ func StartSSHServer(ctx context.Context, cfg *SSHServerConfig) error {
 		}
 	}
 
-	// Create SSH server with middleware. No password/public-key handlers are
-	// registered, so charmbracelet/ssh enables NoClientAuth: anyone who can
-	// reach the port gets a session. That is intentional for localhost demos
-	// and classrooms behind their own front door; binding a non-loopback
-	// address without an external auth layer is a footgun, so refuse it.
-	if !isLoopbackHost(cfg.Host) {
-		return fmt.Errorf("SSH server refuses non-loopback bind %q without authentication; use --host localhost (or 127.0.0.1 / ::1), or put the server behind an authenticating proxy", cfg.Host)
+	// Create SSH server with middleware. Without --authorized-keys no
+	// password/public-key handler is registered, so charmbracelet/ssh
+	// enables NoClientAuth: anyone who can reach the port gets a session as
+	// the account running the server. That is intentional for localhost
+	// demos and classrooms behind their own front door, and the loopback
+	// refusal below keeps it off the network - but on a machine with other
+	// local users it means any of them can connect, so the mode is loud
+	// (see the startup warning) and an authorized-keys file is the way out.
+	if !isLoopbackHost(cfg.Host) && cfg.AuthorizedKeysPath == "" {
+		return fmt.Errorf("SSH server refuses non-loopback bind %q without authentication; use --host localhost (or 127.0.0.1 / ::1), pass --authorized-keys, or put the server behind an authenticating proxy", cfg.Host)
 	}
 
-	server, err := wish.NewServer(
+	var allowedKeys []ssh.PublicKey
+	var err error
+	if cfg.AuthorizedKeysPath != "" {
+		allowedKeys, err = loadAuthorizedKeys(cfg.AuthorizedKeysPath)
+		if err != nil {
+			return fmt.Errorf("authorized keys: %w", err)
+		}
+		log.Printf("Requiring one of %d public key(s) from %s", len(allowedKeys), cfg.AuthorizedKeysPath)
+	}
+
+	options := []ssh.Option{
 		wish.WithAddress(net.JoinHostPort(cfg.Host, cfg.Port)),
 		wish.WithHostKeyPath(hostKeyPath),
+	}
+	if allowedKeys != nil {
+		options = append(options, wish.WithPublicKeyAuth(func(_ ssh.Context, key ssh.PublicKey) bool {
+			for _, allowed := range allowedKeys {
+				if ssh.KeysEqual(key, allowed) {
+					return true
+				}
+			}
+			return false
+		}))
+	}
+
+	server, err := wish.NewServer(append(options,
+		// Bubble Tea middleware for interactive sessions
 		wish.WithMiddleware(
-			// Bubble Tea middleware for interactive sessions
 			tuiosSessionMiddleware(),
 			// Logging middleware for connection tracking
 			logging.Middleware(),
@@ -115,7 +147,7 @@ func StartSSHServer(ctx context.Context, cfg *SSHServerConfig) error {
 			// middleware outermost, so this wraps everything above.
 			recoverMiddleware(),
 		),
-	)
+	)...)
 	if err != nil {
 		return fmt.Errorf("failed to create SSH server: %w", err)
 	}
@@ -126,7 +158,14 @@ func StartSSHServer(ctx context.Context, cfg *SSHServerConfig) error {
 		if cfg.Ephemeral {
 			mode = "ephemeral"
 		}
-		log.Printf("Starting SSH server on %s (mode: %s, NoClientAuth)", server.Addr, mode)
+		if allowedKeys == nil {
+			// Every local user can reach a loopback port, and NoClientAuth
+			// hands each of them a shell under this account. A demo on a
+			// single-user machine does not care; a multi-user host should
+			// not find out from its access logs.
+			log.Printf("Warning: SSH server accepts connections WITHOUT authentication (NoClientAuth); anyone who can reach %s gets a shell as this account. Pass --authorized-keys to require a public key.", server.Addr)
+		}
+		log.Printf("Starting SSH server on %s (mode: %s)", server.Addr, mode)
 		if err := server.ListenAndServe(); err != nil {
 			log.Printf("SSH server error: %v", err)
 		}
@@ -157,6 +196,36 @@ func isLoopbackHost(host string) bool {
 		return ip.IsLoopback()
 	}
 	return false
+}
+
+// loadAuthorizedKeys reads an authorized_keys-format file and returns every
+// public key in it. Blank lines and comments are skipped, as in sshd(8); a
+// line that parses as nothing else is an error, since a mistyped key here
+// otherwise fails silently and leaves the owner locked out (or worse, with
+// fewer keys guarding the door than they believe). An empty file is an
+// error too: "authorized keys" pointing at nothing means every connection
+// is refused, which is a misconfiguration to surface, not a mode to run.
+func loadAuthorizedKeys(path string) ([]ssh.PublicKey, error) {
+	data, err := os.ReadFile(path) // #nosec G304 - the path comes from the operator's own flag
+	if err != nil {
+		return nil, err
+	}
+	var keys []ssh.PublicKey
+	for lineNo, line := range strings.Split(string(data), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		key, _, _, _, err := ssh.ParseAuthorizedKey([]byte(trimmed))
+		if err != nil {
+			return nil, fmt.Errorf("%s:%d: %w", path, lineNo+1, err)
+		}
+		keys = append(keys, key)
+	}
+	if len(keys) == 0 {
+		return nil, fmt.Errorf("%s contains no public keys", path)
+	}
+	return keys, nil
 }
 
 // shortID returns the first 8 characters of an id for logging, or the whole id

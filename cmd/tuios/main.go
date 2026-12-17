@@ -166,6 +166,7 @@ comprehensive keyboard/mouse interactions.`,
 
 	var sshPort, sshHost, sshKeyPath, sshDefaultSession string
 	var sshEphemeral, sshReadOnly bool
+	var sshAuthorizedKeys string
 
 	sshCmd := &cobra.Command{
 		Use:   "ssh",
@@ -186,7 +187,13 @@ Use --ephemeral for standalone sessions (legacy behavior).
 
 --read-only applies to every connection this server accepts: keystrokes,
 mouse input, and window management are refused by the daemon. There is no
-per-connection exception, so this is an all-viewers server, not a mix.`,
+per-connection exception, so this is an all-viewers server, not a mix.
+
+Without --authorized-keys the server accepts connections without
+authentication (NoClientAuth), and only loopback binds are allowed: anyone
+who can reach the port gets a shell as the account running tuios. Pass
+--authorized-keys to require a public key instead; then any host may be
+bound.`,
 		Example: `  # Start SSH server on default port
   tuios ssh
 
@@ -203,9 +210,12 @@ per-connection exception, so this is an all-viewers server, not a mix.`,
   tuios ssh --ephemeral
 
   # Every connection is a view-only spectator
-  tuios ssh --read-only`,
+  tuios ssh --read-only
+
+  # Require a public key, and allow binding beyond loopback
+  tuios ssh --host 0.0.0.0 --authorized-keys ~/.ssh/authorized_keys`,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			return runSSHServer(sshHost, sshPort, sshKeyPath, sshDefaultSession, sshEphemeral, sshReadOnly)
+			return runSSHServer(sshHost, sshPort, sshKeyPath, sshDefaultSession, sshEphemeral, sshReadOnly, sshAuthorizedKeys)
 		},
 	}
 
@@ -215,6 +225,7 @@ per-connection exception, so this is an all-viewers server, not a mix.`,
 	sshCmd.Flags().StringVar(&sshDefaultSession, "default-session", "", "Default session name for all connections")
 	sshCmd.Flags().BoolVar(&sshEphemeral, "ephemeral", false, "Run in ephemeral mode (standalone, no daemon)")
 	sshCmd.Flags().BoolVar(&sshReadOnly, "read-only", false, "Refuse input and window-management actions from every SSH connection")
+	sshCmd.Flags().StringVar(&sshAuthorizedKeys, "authorized-keys", "", "Path to an authorized_keys-format file; connections must present one of its public keys (required to bind a non-loopback host)")
 
 	configCmd := &cobra.Command{
 		Use:   "config",

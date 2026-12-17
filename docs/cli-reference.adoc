@@ -1412,6 +1412,7 @@ tuios ssh [flags]
 * `+--default-session <string>+` - Default session name for all connections
 * `--ephemeral` - Run in ephemeral mode (standalone, no daemon)
 * `--read-only` - Refuse input and window-management actions from every connection this server accepts. Server-wide: there is no per-connection exception, so this makes every SSH client a viewer, not a mix. See xref:multi-client.adoc#read-only-clients[Multi-Client].
+* `+--authorized-keys <path>+` - Path to an authorized_keys-format file; connections must present one of its public keys. Without it the server accepts connections without authentication (NoClientAuth) and only loopback binds are allowed - anyone who can reach the port gets a shell as the account running tuios, which on a machine with other local users means every one of them.
 
 *Session Selection Priority:*
 
@@ -1431,8 +1432,12 @@ tuios ssh
 # Start on custom port
 tuios ssh --port 8022
 
-# Listen on all interfaces
-tuios ssh --host 0.0.0.0 --port 2222
+# Listen on all interfaces (requires --authorized-keys; a non-loopback bind
+# without authentication is refused)
+tuios ssh --host 0.0.0.0 --port 2222 --authorized-keys ~/.ssh/authorized_keys
+
+# Require a public key on the default loopback bind
+tuios ssh --authorized-keys ~/.ssh/authorized_keys
 
 # Use custom host key
 tuios ssh --key-path /path/to/host_key
@@ -2106,8 +2111,9 @@ tuios kill-server
 # Start SSH server on default port
 tuios ssh
 
-# Start on custom port with remote access
-tuios ssh --host 0.0.0.0 --port 8022
+# Start on custom port with remote access (requires an authorized-keys file:
+# a non-loopback bind without authentication is refused)
+tuios ssh --host 0.0.0.0 --port 8022 --authorized-keys ~/.ssh/authorized_keys
 
 # Connect from another machine
 ssh -p 8022 your-server-hostname

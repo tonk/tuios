@@ -321,7 +321,7 @@ func runLocal() error {
 	return nil
 }
 
-func runSSHServer(sshHost, sshPort, sshKeyPath, defaultSession string, ephemeral, readOnly bool) error {
+func runSSHServer(sshHost, sshPort, sshKeyPath, defaultSession string, ephemeral, readOnly bool, authorizedKeys string) error {
 	if debugMode {
 		_ = os.Setenv("TUIOS_DEBUG_INTERNAL", "1")
 		fmt.Println("Debug mode enabled")
@@ -359,13 +359,14 @@ func runSSHServer(sshHost, sshPort, sshKeyPath, defaultSession string, ephemeral
 	}()
 
 	cfg := &server.SSHServerConfig{
-		Host:           sshHost,
-		Port:           sshPort,
-		KeyPath:        sshKeyPath,
-		DefaultSession: defaultSession,
-		Version:        version,
-		Ephemeral:      ephemeral,
-		ReadOnly:       readOnly,
+		Host:               sshHost,
+		Port:               sshPort,
+		KeyPath:            sshKeyPath,
+		DefaultSession:     defaultSession,
+		Version:            version,
+		Ephemeral:          ephemeral,
+		ReadOnly:           readOnly,
+		AuthorizedKeysPath: authorizedKeys,
 	}
 	if err := server.StartSSHServer(ctx, cfg); err != nil {
 		return fmt.Errorf("SSH server error: %w", err)
