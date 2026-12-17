@@ -69,7 +69,7 @@ func TestCheckTransportSecurity(t *testing.T) {
 		wantErr bool
 	}{
 		{"loopback needs nothing", certFlags{host: "localhost"}, false},
-		{"empty host is loopback", certFlags{host: ""}, false},
+		{"empty host binds everywhere, so clear text refuses", certFlags{host: ""}, true},
 		{"127.0.0.1 needs nothing", certFlags{host: "127.0.0.1"}, false},
 		{"LAN bind in clear text refuses", certFlags{host: "192.168.1.31"}, true},
 		{"wildcard bind in clear text refuses", certFlags{host: "0.0.0.0"}, true},
@@ -123,6 +123,85 @@ func TestCheckTransportSecurityNamesTheRealFlags(t *testing.T) {
 		t.Errorf("advice still hands out an openssl command:\n%s", advice)
 	}
 	for _, want := range []string{"--auto-tls", "--cert", "--insecure"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q never mentions %q", err, want)
+		}
+	}
+}
+
+// authFlags is the authentication half of the command line, set for one test
+// and put back afterwards, like certFlags above.
+type authFlags struct {
+	pamAuth   bool
+	allowAnon bool
+}
+
+func applyAuthFlags(t *testing.T, f authFlags) {
+	t.Helper()
+	saved := authFlags{webPAMAuth, webAllowAnon}
+	t.Cleanup(func() {
+		webPAMAuth, webAllowAnon = saved.pamAuth, saved.allowAnon
+	})
+	webPAMAuth, webAllowAnon = f.pamAuth, f.allowAnon
+}
+
+func TestCheckAuthenticationRequirement(t *testing.T) {
+	tests := []struct {
+		name    string
+		host    string
+		auth    authFlags
+		wantErr bool
+	}{
+		{"loopback needs no auth", "localhost", authFlags{}, false},
+		{"127.0.0.1 needs no auth", "127.0.0.1", authFlags{}, false},
+		{"LAN bind without auth refuses", "192.168.1.31", authFlags{}, true},
+		{"empty host binds everywhere, so it refuses", "", authFlags{}, true},
+		{"wildcard bind without auth refuses", "0.0.0.0", authFlags{}, true},
+		{"pam-auth satisfies it", "192.168.1.31", authFlags{pamAuth: true}, false},
+		{"allow-unauthenticated satisfies it", "192.168.1.31", authFlags{allowAnon: true}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			applyCertFlags(t, certFlags{host: tt.host})
+			applyAuthFlags(t, tt.auth)
+			var out bytes.Buffer
+			err := checkAuthenticationRequirement(&out)
+			if tt.wantErr && err == nil {
+				t.Fatalf("expected a refusal, got none")
+			}
+			if !tt.wantErr && err != nil {
+				t.Fatalf("expected no refusal, got %v", err)
+			}
+			if !tt.wantErr && out.Len() > 0 {
+				t.Fatalf("printed advice for a bind it accepted: %q", out.String())
+			}
+		})
+	}
+}
+
+func TestCheckAuthenticationRequirementNamesTheRealFlags(t *testing.T) {
+	applyCertFlags(t, certFlags{host: "192.168.1.31", port: "9000"})
+	applyAuthFlags(t, authFlags{})
+	var out bytes.Buffer
+	err := checkAuthenticationRequirement(&out)
+	if err == nil {
+		t.Fatal("expected a refusal")
+	}
+	advice := out.String()
+
+	for _, want := range []string{
+		"--pam-auth",
+		"--allow-unauthenticated",
+		"--read-only",
+		"192.168.1.31",
+		"9000",
+	} {
+		if !strings.Contains(advice, want) {
+			t.Errorf("advice never mentions %q:\n%s", want, advice)
+		}
+	}
+	for _, want := range []string{"--pam-auth", "--allow-unauthenticated"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q never mentions %q", err, want)
 		}

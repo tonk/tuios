@@ -367,21 +367,33 @@ For development, TUIOS generates a self-signed ECDSA P-256 certificate:
 === Binding a LAN address (reaching the server from a phone)
 
 `--host localhost` keeps traffic inside the machine, so it needs no
-certificate. Any other host is on a network, where an unencrypted terminal
-means every keystroke is readable by anyone else on it, so `tuios-web`
-refuses that bind until you say which way you want it:
+certificate and no login. Any other host is on a network, where an
+unencrypted terminal means every keystroke is readable by anyone else on it,
+and an unauthenticated one means everyone who reaches the port runs a shell
+as the account `tuios-web` runs under. So `tuios-web` refuses that bind until
+you say which way you want it, twice: once for the encryption, once for who
+gets to type.
 
 [source,bash]
 ----
-# Over HTTPS, from a certificate tuios-web generates on first use and keeps
-tuios-web --host 192.168.1.31 --auto-tls
+# Over HTTPS, from a certificate tuios-web generates on first use and keeps,
+# with a login per user (each running as their own Unix account)
+tuios-web --host 192.168.1.31 --auto-tls --pam-auth
 
-# Over HTTPS, from a certificate you already have
-tuios-web --host 192.168.1.31 --cert cert.pem --key key.pem
+# Over HTTPS, from a certificate you already have, with a login per user
+tuios-web --host 192.168.1.31 --cert cert.pem --key key.pem --pam-auth
 
 # In clear text, on a network you trust and no other
 tuios-web --host 192.168.1.31 --insecure
 ----
+
+A non-loopback bind without `--pam-auth` additionally needs
+`--allow-unauthenticated`, which does what it says: everyone on the network
+gets a terminal as `tuios-web`'s account, with no login asked. Combine it with
+`--read-only` to keep clients from typing, though what every shell prints
+still crosses the network. The SSH server refuses this same configuration
+outright; the flag exists for the deliberate exceptions. `--pam-auth` needs
+the pam-helper process running alongside it; see pam-helper/README.md.
 
 `--auto-tls` uses the keypair https://github.com/Gaurav-Gosain/sip[sip]
 manages for this user, in `sip` inside your user config directory. It signs for

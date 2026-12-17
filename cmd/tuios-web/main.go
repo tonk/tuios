@@ -54,6 +54,7 @@ var (
 	webPAMAuth        bool
 	webPAMSocket      string
 	webWebSettings    bool
+	webAllowAnon      bool
 	// TUIOS forwarded flags
 	debugMode         bool
 	asciiOnly         bool
@@ -171,6 +172,7 @@ Client features:
 	rootCmd.Flags().BoolVar(&webPAMAuth, "pam-auth", false, "Require PAM login (username/password) before serving a connection; each trainee gets their own session running as their own Unix account. Off by default. Needs a separately-run pam-helper process; see pam-helper/README.md")
 	rootCmd.Flags().StringVar(&webPAMSocket, "pam-socket", pamauth.DefaultSocketPath, "Path to the pam-helper's Unix socket")
 	rootCmd.Flags().BoolVar(&webWebSettings, "web-settings", false, "Add a Theme and Font Family picker to the browser's settings panel. Off by default: it costs real WebTransport (falls back to WebSocket), since adding to sip's settings panel needs the same front-door proxy --pam-auth uses")
+	rootCmd.Flags().BoolVar(&webAllowAnon, "allow-unauthenticated", false, "Serve a non-loopback host without --pam-auth, giving everyone on the network an unauthenticated terminal as this account (trusted networks only)")
 
 	// Daemon mode flags
 	rootCmd.Flags().StringVar(&defaultSession, "default-session", "", "Default session name for all connections (creates shared session)")
@@ -203,6 +205,14 @@ func runWebServer() error {
 	// Refuse an unencrypted LAN bind before anything is started, so the user
 	// gets the answer instead of a daemon and a half-open port.
 	if err := checkTransportSecurity(os.Stderr); err != nil {
+		return err
+	}
+
+	// Refuse an unauthenticated LAN bind for the same reason: TLS says who
+	// can read the screen, not who can type into it. Without --pam-auth a
+	// reachable port is a shell as this account, and the SSH server refuses
+	// this exact configuration on purpose.
+	if err := checkAuthenticationRequirement(os.Stderr); err != nil {
 		return err
 	}
 
@@ -458,9 +468,12 @@ func probeLoopbackPort() (string, error) {
 
 // isLoopbackHost reports whether a bind address keeps traffic inside this
 // machine. It mirrors the check sip makes when it decides whether TLS is
-// mandatory, so the two agree on which binds need a certificate.
+// mandatory, and the SSH server's own check, so all three agree on which
+// binds need a certificate and which need authentication. An empty host
+// binds on every interface, so it is treated as a network bind, the way
+// internal/server's isLoopbackHost treats it.
 func isLoopbackHost(host string) bool {
-	if host == "" || host == "localhost" {
+	if host == "localhost" {
 		return true
 	}
 	if h, _, err := net.SplitHostPort(host); err == nil {
@@ -580,6 +593,56 @@ func checkTransportSecurity(w io.Writer) error {
 		webHost, webPort)
 
 	return fmt.Errorf("refusing to serve %s in clear text: pass --auto-tls, or --cert and --key, or --insecure to accept it", webHost)
+}
+
+// checkAuthenticationRequirement stops a network bind that hands every
+// reachable client an unauthenticated terminal, and answers with the
+// commands that fix it.
+//
+// TLS (checked above) protects what crosses the wire; it says nothing about
+// who gets a shell. Without --pam-auth anyone who can reach the port runs a
+// terminal as the account tuios-web runs under, so a loopback bind is the
+// only one that ships without authentication. The SSH server refuses this
+// same configuration (internal/server refuses a non-loopback bind without
+// authentication); the flag --allow-unauthenticated exists for the
+// deliberate exceptions, like a network reachable only from trusted
+// machines.
+//
+// As with checkTransportSecurity, the refusal is unconditional rather than
+// a prompt: tuios-web is started by unit files as often as by hand, and a
+// prompt would make the same command behave differently depending on
+// whether stdout is a terminal.
+func checkAuthenticationRequirement(w io.Writer) error {
+	if webPAMAuth || webAllowAnon || isLoopbackHost(webHost) {
+		return nil
+	}
+
+	fmt.Fprintf(w, `
+  %s is not this machine, and without --pam-auth everyone who reaches this
+  port gets a terminal as the account tuios-web runs under: they type, a
+  shell obeys. So pick one:
+
+  1. A login per user, each running as their own Unix account.
+
+       tuios-web --host %s --port %s --auto-tls --pam-auth
+
+     Needs the pam-helper process running alongside; pam-helper/README.md
+     walks through it.
+
+  2. Left on this machine, reached through SSH instead of the network.
+
+  3. An unauthenticated terminal for everyone on the network, on a network
+     you trust and on no other. Combine with --read-only to keep clients
+     from typing, though what every shell prints still crosses it.
+
+       tuios-web --host %s --port %s --auto-tls --allow-unauthenticated
+
+`,
+		webHost,
+		webHost, webPort,
+		webHost, webPort)
+
+	return fmt.Errorf("refusing to serve %s without authentication: pass --pam-auth, or --allow-unauthenticated to accept it", webHost)
 }
 
 // createTUIOSHandler creates a TUIOS instance for each web session.
