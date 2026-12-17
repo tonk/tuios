@@ -39,6 +39,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/creack/pty"
 	"github.com/msteinert/pam/v2"
@@ -49,6 +50,25 @@ import (
 // pamService is the PAM service name; /etc/pam.d/tuios-web must exist (see
 // ../pam.d/tuios-web for a starter file to install there).
 const pamService = "tuios-web"
+
+// maxConcurrentAuths bounds how many PAM logins run at the same time. A
+// single pam_unix login on a deployment with rounds=656000 costs ~2.5s of
+// CPU (a full SHA-512 crypt), and the socket is world-connectable by design,
+// so an unbounded accept loop let any local user spend that cost in parallel
+// as many times as they could open sockets - a trivial CPU-exhaustion path
+// against the root process. Four concurrent logins still lets a classroom
+// of trainees log in at once; one wait past it only delays a reply.
+const maxConcurrentAuths = 4
+
+// authSlots is the semaphore enforcing maxConcurrentAuths, acquired around
+// the whole authenticate() call.
+var authSlots = make(chan struct{}, maxConcurrentAuths)
+
+// authFailureDelay is how long a failed login waits before its failure reply
+// goes out. It adds a per-connection floor under brute force without
+// penalizing the legitimate mistyped password once; the concurrency limit
+// above keeps many parallel slow failures from adding up.
+const authFailureDelay = time.Second
 
 // Version information, set via -ldflags by the root Makefile's
 // dist-pam-helper/package-pam-helper targets - the same -X main.xxx pattern
@@ -153,9 +173,15 @@ func handleConn(conn *net.UnixConn) {
 		return
 	}
 
+	// One PAM login at a time per free slot, beyond these the dialer waits.
+	authSlots <- struct{}{}
 	lg, err := authenticate(username, password, rhost)
+	<-authSlots
 	if err != nil {
 		log.Printf("login for %q failed: %v", username, err)
+		// A short hold on the failure keeps one connection's guesses slow;
+		// the slot is already released so it never holds login capacity.
+		time.Sleep(authFailureDelay)
 		_ = wire.WriteMessage(conn, wire.MsgLoginResult, encodeResult(false, err), -1)
 		return
 	}

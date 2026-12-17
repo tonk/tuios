@@ -8,8 +8,21 @@
 # password login needs. pam_systemd registers a real logind session, which is
 # what gives the trainee a proper XDG_RUNTIME_DIR and gets their processes
 # cleaned up by the usual mechanisms when it closes.
+#
+# pam_faillock locks an account for five minutes after five failed logins,
+# so an online brute-force run hits a wall rather than an unbounded number
+# of pam_unix crypts. The socket is reachable by every local user and, with
+# --pam-auth, from the network, so without it a password could be guessed at
+# full speed forever. pam_faillock ships in libpam-modules (Debian/Ubuntu)
+# and pam (Fedora/RHEL); drop these lines only on a system that lacks it,
+# and prefer adding a rate limit in front of tuios-web instead.
+# Failures are recorded per user and per remote host (PAM_RHOST); root is
+# never locked out remotely by default (even_deny_root is off).
 
+auth     required   pam_faillock.so preauth silent audit deny=5 unlock_time=300
 auth     required   pam_unix.so
+auth     required   pam_faillock.so authfail audit deny=5 unlock_time=300
 account  required   pam_unix.so
+account  required   pam_faillock.so
 session  required   pam_unix.so
 session  optional   pam_systemd.so

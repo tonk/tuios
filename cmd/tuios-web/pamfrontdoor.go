@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -128,10 +129,25 @@ func newFrontDoor(publicAddr, internalAddr string, tlsConfig *tls.Config, pamSoc
 // ~2.5s of connect latency.
 func requirePAM(pamSocketPath string, next http.Handler) http.Handler {
 	verified := newVerifiedCredentialCache()
+	fails := newIPFailureTracker()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
 		if !ok {
 			unauthorizedHTTP(w)
+			return
+		}
+
+		// A source that keeps failing the login is brute-forcing, and every
+		// failure here is a real pam-helper round trip (a full pam_unix
+		// crypt, ~2.5s of CPU on a rounds=656000 host) plus, on "/", a held
+		// Login slot. Neither layer below (pam_faillock per account, the
+		// helper's concurrency cap) distinguishes by source, so the front
+		// door is where a per-source wall goes. A blocked source gets 429
+		// rather than another 401 challenge: re-prompting a browser whose
+		// cached credentials are wrong anyway only buys another round trip.
+		if !fails.allow(requestIP(r)) {
+			log.Printf("PAM login attempt from blocked source %s", requestIP(r))
+			http.Error(w, "Too many failed logins; wait and try again", http.StatusTooManyRequests)
 			return
 		}
 
@@ -143,9 +159,11 @@ func requirePAM(pamSocketPath string, next http.Handler) http.Handler {
 			login, err := pamauth.Dial(pamSocketPath, username, password, clientHost(r))
 			if err != nil {
 				log.Printf("PAM login for %q failed: %v", username, err)
+				fails.recordFailure(requestIP(r))
 				unauthorizedHTTP(w)
 				return
 			}
+			fails.recordSuccess(requestIP(r))
 			verified.remember(username, password)
 			stashPendingPAMLogin(sid, username, password, login)
 			next.ServeHTTP(w, r)
@@ -158,13 +176,102 @@ func requirePAM(pamSocketPath string, next http.Handler) http.Handler {
 				// real reason server-side, tell the browser nothing more than
 				// "authentication failed".
 				log.Printf("PAM login for %q failed: %v", username, err)
+				fails.recordFailure(requestIP(r))
 				unauthorizedHTTP(w)
 				return
 			}
+			fails.recordSuccess(requestIP(r))
 			verified.remember(username, password)
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// ipFailureBounds shape the per-source login wall: more than
+// ipFailureThreshold failed logins from one source within ipFailureWindow
+// blocks that source for ipBlockDuration. Ten failures is far past any
+// typo-and-retry a real trainee does and well short of a useful brute-force
+// rate (10 guesses per 15 minutes, and the block resets the run).
+const (
+	ipFailureThreshold = 10
+	ipFailureWindow    = 15 * time.Minute
+	ipBlockDuration    = 5 * time.Minute
+)
+
+// requestIP is the source address the limiter counts against, taken from
+// the socket rather than any header: X-Forwarded-For is client-settable,
+// and a limiter keyed on a header the attacker picks would block nothing
+// but itself. A deployment behind a trusted proxy keeps its per-source
+// granularity in pam_faillock (per account) and the helper's delays.
+func requestIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// ipFailureTracker counts failed PAM logins per source address and blocks a
+// source that crosses ipFailureThreshold within ipFailureWindow. The map is
+// swept when a failure is recorded, the same way verifiedCredentialCache
+// bounds itself, so sources that come, fail a bit and leave do not
+// accumulate.
+type ipFailureTracker struct {
+	mu    sync.Mutex
+	fails map[string]*failureRecord
+}
+
+type failureRecord struct {
+	count     int
+	firstFail time.Time
+	blocked   time.Time // zero when not blocked
+}
+
+func newIPFailureTracker() *ipFailureTracker {
+	return &ipFailureTracker{fails: make(map[string]*failureRecord)}
+}
+
+// allow reports whether a login attempt from ip may proceed right now, and
+// sweeps entries whose window and block have both passed.
+func (t *ipFailureTracker) allow(ip string) bool {
+	now := time.Now()
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	rec, ok := t.fails[ip]
+	if !ok {
+		return true
+	}
+	if now.Before(rec.blocked) {
+		return false
+	}
+	if now.Sub(rec.firstFail) > ipFailureWindow {
+		// The window closed with no block in force: an old burst no longer
+		// counts against today's attempts.
+		delete(t.fails, ip)
+		return true
+	}
+	return true
+}
+
+func (t *ipFailureTracker) recordFailure(ip string) {
+	now := time.Now()
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	rec, ok := t.fails[ip]
+	if !ok || now.Sub(rec.firstFail) > ipFailureWindow {
+		rec = &failureRecord{firstFail: now}
+		t.fails[ip] = rec
+	}
+	rec.count++
+	if rec.count >= ipFailureThreshold {
+		rec.blocked = now.Add(ipBlockDuration)
+	}
+}
+
+func (t *ipFailureTracker) recordSuccess(ip string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.fails, ip)
 }
 
 // verifiedCredentialCacheTTL bounds how long a successful PAM verification is
